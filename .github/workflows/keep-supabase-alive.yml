@@ -1,0 +1,18 @@
+name: Mantener Supabase Activo (OI)
+
+on:
+  schedule:
+    # Se ejecuta automáticamente cada 3 días a las 09:00 UTC (4:00 AM hora Lima)
+    - cron: '0 9 */3 * *'
+  workflow_dispatch: # Permite ejecutarlo manualmente para probar
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar tabla personal en Supabase
+        run: |
+          curl -f -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
+            "https://odhcmnzrpuqcihvrsuvz.supabase.co/rest/v1/personal?select=id&limit=1" \
+            -H "apikey: sb_publishable_5BnPhTWujfYusbB1S1TSTA_fin5obZp" \
+            -H "Authorization: Bearer sb_publishable_5BnPhTWujfYusbB1S1TSTA_fin5obZp"
