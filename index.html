@@ -477,6 +477,70 @@
       font-weight: 700;
     }
 
+    /* INTERRUPTOR (SWITCH) PARA HABILITAR/DESHABILITAR VARIABLES EN CONFIGURACIÓN */
+    .toggle-switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: .25s;
+      border-radius: 22px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--green);
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(18px);
+    }
+
+    .toggle-switch input:disabled + .toggle-slider {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .toggle-status-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
     /* DASHBOARD */
     .welcome-banner {
       border-radius: var(--radius);
@@ -522,7 +586,7 @@
       line-height: 1.8;
     }
 
-    /* ALARMA PARPADEANTE DE CERTIFICADOS VENCIDOS Y PRÓXIMOS A VENCER (ÁMBAR 5 DÍAS) */
+    /* ALARMA PARPADEANTE DE CERTIFICADOS */
     @keyframes certAlarmPulse {
       0%, 100% {
         background-color: #fef2f2;
@@ -568,9 +632,7 @@
       animation: certAlarmPulse 1.3s infinite ease-in-out;
     }
 
-    .cert-alarm-banner.show {
-      display: flex;
-    }
+    .cert-alarm-banner.show { display: flex; }
 
     .cert-alarm-banner.amber {
       border-color: #f59e0b;
@@ -599,9 +661,7 @@
       animation: sirenBlink 1s infinite ease-in-out;
     }
 
-    .cert-alarm-banner.amber .cert-alarm-icon {
-      background: #d97706;
-    }
+    .cert-alarm-banner.amber .cert-alarm-icon { background: #d97706; }
 
     .cert-alarm-title {
       font-family: Manrope, sans-serif;
@@ -613,9 +673,7 @@
       margin-bottom: 4px;
     }
 
-    .cert-alarm-banner.amber .cert-alarm-title {
-      color: #92400e;
-    }
+    .cert-alarm-banner.amber .cert-alarm-title { color: #92400e; }
 
     .cert-alarm-list {
       font-size: 12px;
@@ -623,9 +681,7 @@
       line-height: 1.5;
     }
 
-    .cert-alarm-banner.amber .cert-alarm-list {
-      color: #78350f;
-    }
+    .cert-alarm-banner.amber .cert-alarm-list { color: #78350f; }
 
     .cert-alarm-actions {
       display: flex;
@@ -647,18 +703,14 @@
       transition: 0.2s;
     }
 
-    .cert-alarm-btn:hover {
-      background: #b91c1c;
-    }
+    .cert-alarm-btn:hover { background: #b91c1c; }
 
     .cert-alarm-banner.amber .cert-alarm-btn {
       background: #d97706;
       box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
     }
 
-    .cert-alarm-banner.amber .cert-alarm-btn:hover {
-      background: #b45309;
-    }
+    .cert-alarm-banner.amber .cert-alarm-btn:hover { background: #b45309; }
 
     .cert-dismiss-btn {
       border: 1px solid #f59e0b;
@@ -1362,9 +1414,7 @@
       cursor: pointer;
     }
 
-    .cal-day-num.workday:hover {
-      background: #eab308;
-    }
+    .cal-day-num.workday:hover { background: #eab308; }
 
     .cal-day-num.weekend,
     .cal-day-num.holiday {
@@ -1372,9 +1422,7 @@
       color: #0f172a;
     }
 
-    .cal-day-num.holiday {
-      cursor: pointer;
-    }
+    .cal-day-num.holiday { cursor: pointer; }
 
     .cal-day-body {
       padding: 7px 6px;
@@ -1580,9 +1628,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--line);
       margin-bottom: 15px;
+      flex-wrap: wrap;
     }
 
     .config-env-title {
@@ -2492,19 +2542,19 @@
                     <input type="time" id="measurementTime" required>
                   </div>
 
-                  <div class="field">
+                  <div class="field" id="envInstrumentField">
                     <label for="environmentInstrument">Código de instrumento ambiental</label>
                     <input type="text" id="environmentInstrument" placeholder="Ej. C215">
                   </div>
 
-                  <div class="field full">
+                  <div class="field full" id="envCertificateField">
                     <label for="environmentCertificate">Certificado de calibración</label>
                     <input type="text" id="environmentCertificate" placeholder="Se autocompleta según ambiente">
                   </div>
                 </div>
               </div>
 
-              <div class="form-panel">
+              <div class="form-panel" id="envSection">
                 <div class="form-section-title">
                   <span>02. Datos ambientales</span>
                   <span class="criteria-pill" id="envCriteriaBadge">Selecciona un ambiente</span>
@@ -2574,7 +2624,7 @@
                   </div>
 
                   <div class="field">
-                    <label for="waterResponsible">Responsable de calidad del agua</label>
+                    <label for="waterResponsible">Responsable de calidad del agua *</label>
                     <input type="text" id="waterResponsible" list="staffDatalist" placeholder="Selecciona o escribe el responsable">
                   </div>
 
@@ -2709,7 +2759,6 @@
                     <th>PRÓX. CALIBRACIÓN</th>
                     <th>ESTADO CERT.</th>
                     <th>CORRECCIÓN TEMP. (°C)</th>
-                    <th>INST. AGUA</th>
                   </tr>
                 </thead>
                 <tbody id="instrumentsTableBody"></tbody>
@@ -2951,7 +3000,7 @@
             <div class="eyebrow">Administración del sistema</div>
             <h1>Configuración y respaldo</h1>
             <p class="page-description">
-              Administra los rangos aceptables por ambiente, tolerancia de cloro, catálogo de técnicos con correos Outlook y respaldo en la nube.
+              Administra los rangos aceptables por ambiente, activa o desactiva Temperatura/Humedad en Tanque Elevado, tolerancia de cloro y catálogo de técnicos.
             </p>
           </div>
           <div class="heading-actions supervisor-only">
@@ -2961,7 +3010,7 @@
         </div>
 
         <div class="readonly-banner">
-          <span>🔒 Estás en modo <strong>Técnico (Solo lectura)</strong>. Inicia sesión como Supervisor para editar rangos, tolerancia, PIN o restaurar respaldos.</span>
+          <span>🔒 Estás en modo <strong>Técnico (Solo lectura)</strong>. Inicia sesión como Supervisor para editar rangos, activar/desactivar variables en Tanque Elevado, tolerancia o PIN.</span>
           <button type="button" class="action-chip-btn" onclick="openRoleModal('supervisor')">Desbloquear como Supervisor</button>
         </div>
 
@@ -3194,6 +3243,7 @@
     environments: {
       'Micromedición': {
         icon: '💧',
+        hasEnv: true,
         hasWater: true,
         tempMin: 15.0, tempMax: 25.0,
         humMin: 40.0, humMax: 80.0,
@@ -3207,6 +3257,7 @@
       },
       'Macromedición': {
         icon: '🌊',
+        hasEnv: true,
         hasWater: true,
         tempMin: 15.0, tempMax: 25.0,
         humMin: 40.0, humMax: 80.0,
@@ -3220,6 +3271,7 @@
       },
       'Tanque Elevado': {
         icon: '🗼',
+        hasEnv: true,
         hasWater: true,
         tempMin: 10.0, tempMax: 30.0,
         humMin: 35.0, humMax: 85.0,
@@ -3233,6 +3285,7 @@
       },
       'Almacén': {
         icon: '▣',
+        hasEnv: true,
         hasWater: false,
         tempMin: 15.0, tempMax: 28.0,
         humMin: 35.0, humMax: 75.0,
@@ -3252,9 +3305,18 @@
     selectedRoleChoice: 'tech',
     staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
-    schedules: {}, // { 'YYYY-MM-DD': { semana_anchor, anio, mes, hora_programada, titular, suplente } }
+    schedules: {},
     records: []
   };
+
+  function normalizeEnvironmentsConfig(savedEnvs) {
+    const merged = {};
+    Object.keys(DEFAULT_CONFIG.environments).forEach(env => {
+      merged[env] = Object.assign({}, DEFAULT_CONFIG.environments[env], (savedEnvs && savedEnvs[env]) || {});
+      if (merged[env].hasEnv === undefined) merged[env].hasEnv = true;
+    });
+    return merged;
+  }
 
   // =========================================================================
   // 2. UTILIDADES DE FECHA Y FORMATEO
@@ -3285,7 +3347,7 @@
 
   function getSundayAnchor(isoStr) {
     const d = parseISODate(isoStr);
-    const day = d.getDay(); // 0 = Domingo
+    const day = d.getDay();
     d.setDate(d.getDate() - day);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -3335,7 +3397,7 @@
       if (parsed.staff && parsed.staff.length) appState.staff = parsed.staff;
       if (parsed.config) {
         appState.config = Object.assign({}, DEFAULT_CONFIG, parsed.config);
-        appState.config.environments = Object.assign({}, DEFAULT_CONFIG.environments, parsed.config.environments || {});
+        appState.config.environments = normalizeEnvironmentsConfig(parsed.config.environments);
       }
       if (parsed.schedules) appState.schedules = parsed.schedules;
       if (parsed.records) appState.records = parsed.records;
@@ -3354,7 +3416,6 @@
 
     setCloudStatus('syncing', 'Sincronizando nube...');
     try {
-      // 1. Cargar personal
       const { data: staffData, error: staffErr } = await supabaseClient
         .from('personal')
         .select('*')
@@ -3370,7 +3431,6 @@
         }));
       }
 
-      // 2. Cargar configuracion_oi
       const { data: cfgData, error: cfgErr } = await supabaseClient
         .from('configuracion_oi')
         .select('*');
@@ -3379,26 +3439,22 @@
         const globalRow = cfgData.find(r => r.clave === 'global');
         if (globalRow && globalRow.valor) {
           appState.config = Object.assign({}, DEFAULT_CONFIG, globalRow.valor);
-          appState.config.environments = Object.assign({}, DEFAULT_CONFIG.environments, globalRow.valor.environments || {});
+          appState.config.environments = normalizeEnvironmentsConfig(globalRow.valor.environments);
         }
       } else if (!cfgErr && (!cfgData || cfgData.length === 0)) {
         await saveConfigToSupabase();
       }
 
-      // 3. Cargar programacion_semanal
       const { data: schedData, error: schedErr } = await supabaseClient
         .from('programacion_semanal')
         .select('*');
 
       if (!schedErr && schedData) {
         const map = {};
-        schedData.forEach(row => {
-          map[row.semana_anchor] = row;
-        });
+        schedData.forEach(row => { map[row.semana_anchor] = row; });
         appState.schedules = map;
       }
 
-      // 4. Cargar mediciones
       const { data: medData, error: medErr } = await supabaseClient
         .from('mediciones')
         .select('*')
@@ -3406,9 +3462,7 @@
         .order('id', { ascending: false });
 
       if (medErr) throw medErr;
-      if (medData) {
-        appState.records = medData;
-      }
+      if (medData) appState.records = medData;
 
       saveLocalCache();
       setCloudStatus('ok', 'Supabase sincronizado');
@@ -3485,22 +3539,27 @@
     if (!envCfg) return { compliant: true, issues: [] };
 
     const issues = [];
-    const corrTemp = Number(rec.corrected_temperature ?? rec.temperature);
-    const hum = Number(rec.humidity);
+    const checkEnv = envCfg.hasEnv !== false;
 
-    if (!isNaN(corrTemp)) {
-      if (corrTemp < envCfg.tempMin || corrTemp > envCfg.tempMax) {
-        issues.push(`Temperatura corregida (${corrTemp.toFixed(1)} °C) fuera de rango [${envCfg.tempMin} – ${envCfg.tempMax} °C]`);
+    if (checkEnv && rec.temperature !== null && rec.temperature !== '' && rec.temperature !== undefined) {
+      const corrTemp = Number(rec.corrected_temperature ?? rec.temperature);
+      if (!isNaN(corrTemp)) {
+        if (corrTemp < envCfg.tempMin || corrTemp > envCfg.tempMax) {
+          issues.push(`Temperatura corregida (${corrTemp.toFixed(1)} °C) fuera de rango [${envCfg.tempMin} – ${envCfg.tempMax} °C]`);
+        }
       }
     }
 
-    if (!isNaN(hum)) {
-      if (hum < envCfg.humMin || hum > envCfg.humMax) {
-        issues.push(`Humedad (${hum.toFixed(1)} %) fuera de rango [${envCfg.humMin} – ${envCfg.humMax} %]`);
+    if (checkEnv && rec.humidity !== null && rec.humidity !== '' && rec.humidity !== undefined) {
+      const hum = Number(rec.humidity);
+      if (!isNaN(hum)) {
+        if (hum < envCfg.humMin || hum > envCfg.humMax) {
+          issues.push(`Humedad (${hum.toFixed(1)} %) fuera de rango [${envCfg.humMin} – ${envCfg.humMax} %]`);
+        }
       }
     }
 
-    if (envCfg.hasWater && rec.chlorine !== null && rec.chlorine !== '' && !isNaN(Number(rec.chlorine))) {
+    if (envCfg.hasWater && rec.chlorine !== null && rec.chlorine !== '' && rec.chlorine !== undefined && !isNaN(Number(rec.chlorine))) {
       const chl = Number(rec.chlorine);
       if (chl < envCfg.chlorineMin || chl > envCfg.chlorineMax) {
         issues.push(`Cloro residual (${chl.toFixed(2)} mg/L) fuera de rango [${envCfg.chlorineMin} – ${envCfg.chlorineMax} mg/L]`);
@@ -3550,7 +3609,6 @@
       };
     }
 
-    // Fallback determinístico basado en la semana del año si aún no se ha guardado ese mes
     const staffNames = appState.staff.map(s => s.nombre);
     if (!staffNames.length) return { titular: '', suplente: '', hora: '08:15', isStorage: false };
     const d = parseISODate(anchor);
@@ -3683,7 +3741,6 @@
     const todayISO = getTodayISO();
     const envs = Object.keys(appState.config.environments);
 
-    // 1. Alarmas de certificados
     let validCount = 0;
     const expiredList = [];
     const warningList = [];
@@ -3718,7 +3775,6 @@
       amberBanner.classList.remove('show');
     }
 
-    // 2. Tarjeta semanal de responsables
     const anchor = getSundayAnchor(todayISO);
     const mon = parseISODate(anchor);
     mon.setDate(mon.getDate() + 1);
@@ -3734,7 +3790,6 @@
     document.getElementById('dashWeeklySuplente').textContent = labDuty.suplente || 'Sin asignar';
     document.getElementById('dashWeeklyAlmacen').textContent = almDuty.titular || 'Sandro Calero';
 
-    // 3. KPIs
     document.getElementById('kpiTotal').textContent = appState.records.length;
 
     const todayRecords = appState.records.filter(r => r.date === todayISO);
@@ -3770,7 +3825,6 @@
       ? `${expiredList.length} certificado(s) vencido(s)`
       : (warningList.length > 0 ? `${warningList.length} próximo(s) a vencer` : 'Todos al día');
 
-    // 4. Lista de avance por ambiente hoy
     const scheduleListEl = document.getElementById('dashboardScheduleList');
     document.getElementById('dashScheduleSubtitle').textContent = isWorkday(todayISO)
       ? `Día hábil operativo · Pendientes hoy: ${pendingCount}`
@@ -3796,7 +3850,6 @@
       `;
     }).join('');
 
-    // 5. Tabla de últimos 6 registros
     const recentBody = document.getElementById('recentTable');
     const recent = appState.records.slice(0, 6);
     if (!recent.length) {
@@ -3804,14 +3857,16 @@
     } else {
       recentBody.innerHTML = recent.map(r => {
         const ev = evaluateRecord(r);
-        const corrTemp = Number(r.corrected_temperature ?? r.temperature);
+        const hasTemp = r.temperature !== null && r.temperature !== '' && r.temperature !== undefined;
+        const corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN;
+        const hasHum = r.humidity !== null && r.humidity !== '' && r.humidity !== undefined;
         const chlTxt = (r.chlorine !== null && r.chlorine !== '' && r.chlorine !== undefined) ? `${Number(r.chlorine).toFixed(2)} mg/L` : 'N/A';
         return `
           <tr>
             <td class="table-strong">${formatDateDisplay(r.date)} <small style="color:var(--muted)">${r.time}</small></td>
             <td>${r.environment}</td>
-            <td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) + ' °C' : '--'}</td>
-            <td>${r.humidity !== null ? Number(r.humidity).toFixed(1) + ' %' : '--'}</td>
+            <td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) + ' °C' : 'N/A'}</td>
+            <td>${hasHum ? Number(r.humidity).toFixed(1) + ' %' : 'N/A'}</td>
             <td>${chlTxt}</td>
             <td>${ev.compliant ? '<span class="badge badge-ok">CONFORME</span>' : '<span class="badge badge-fail">NO CONFORME</span>'}</td>
             <td>${r.environmental_responsible}</td>
@@ -3849,6 +3904,14 @@
       return;
     }
 
+    if ((variable === 'temperature' || variable === 'humidity') && cfg.hasEnv === false) {
+      ctx.fillStyle = '#7b8999';
+      ctx.font = '12px DM Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`El control de Temperatura y Humedad está desactivado para ${env}.`, w / 2, h / 2);
+      return;
+    }
+
     const filtered = appState.records
       .filter(r => r.environment === env)
       .slice(0, 15)
@@ -3860,8 +3923,8 @@
 
     const points = filtered.map(r => {
       let val = null;
-      if (variable === 'temperature') val = Number(r.corrected_temperature ?? r.temperature);
-      if (variable === 'humidity') val = Number(r.humidity);
+      if (variable === 'temperature' && r.temperature !== null && r.temperature !== '') val = Number(r.corrected_temperature ?? r.temperature);
+      if (variable === 'humidity' && r.humidity !== null && r.humidity !== '') val = Number(r.humidity);
       if (variable === 'chlorine' && r.chlorine !== null && r.chlorine !== '') val = Number(r.chlorine);
       return { date: formatDateDisplay(r.date).slice(0, 5), val };
     }).filter(p => p.val !== null && !isNaN(p.val));
@@ -3879,7 +3942,6 @@
 
     const getY = val => pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
 
-    // Ejes y guías
     ctx.strokeStyle = '#e8edf3';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -3888,7 +3950,6 @@
     ctx.lineTo(w - pad.right, h - pad.bottom);
     ctx.stroke();
 
-    // Líneas límite Max / Min
     [maxLimit, minLimit].forEach(lim => {
       if (lim === null) return;
       const y = getY(lim);
@@ -3916,7 +3977,6 @@
       return;
     }
 
-    // Línea de datos
     ctx.strokeStyle = '#2878d0';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -3928,7 +3988,6 @@
     });
     ctx.stroke();
 
-    // Puntos y etiquetas
     points.forEach((p, idx) => {
       const x = pad.left + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW);
       const y = getY(p.val);
@@ -3963,6 +4022,7 @@
     const env = document.getElementById('environment').value;
     const dateISO = document.getElementById('measurementDate').value || getTodayISO();
     const banner = document.getElementById('scheduleAssignBanner');
+    const envSec = document.getElementById('envSection');
     const waterSec = document.getElementById('waterSection');
     const sidebarRanges = document.getElementById('sidebarRangesCard');
 
@@ -3970,6 +4030,10 @@
 
     if (!env || !appState.config.environments[env]) {
       banner.classList.remove('show');
+      envSec.style.display = 'block';
+      waterSec.style.display = 'block';
+      document.getElementById('envInstrumentField').style.display = 'flex';
+      document.getElementById('envCertificateField').style.display = 'flex';
       document.getElementById('envCriteriaBadge').textContent = 'Selecciona un ambiente';
       document.getElementById('waterCriteriaBadge').textContent = 'Selecciona un ambiente';
       sidebarRanges.innerHTML = '<strong>ⓘ Criterios GCFO120</strong>Selecciona un ambiente para visualizar sus rangos aceptables.';
@@ -3977,15 +4041,16 @@
     }
 
     const cfg = appState.config.environments[env];
+    const hasEnv = cfg.hasEnv !== false;
     const duty = getDutyForDateAndEnv(dateISO, env);
 
     // Autocompletar instrumentos y responsables
-    document.getElementById('environmentInstrument').value = cfg.envInstrument || '';
-    document.getElementById('environmentCertificate').value = cfg.certificate || '';
+    document.getElementById('environmentInstrument').value = hasEnv ? (cfg.envInstrument || '') : '';
+    document.getElementById('environmentCertificate').value = hasEnv ? (cfg.certificate || '') : '';
     document.getElementById('waterInstrument').value = cfg.hasWater ? (cfg.waterInstrument || '') : '';
 
     if (duty.titular) {
-      document.getElementById('environmentResponsible').value = duty.titular;
+      document.getElementById('environmentResponsible').value = hasEnv ? duty.titular : '';
       document.getElementById('waterResponsible').value = cfg.hasWater ? duty.titular : '';
     }
 
@@ -3995,19 +4060,37 @@
       <div>
         <strong>${env === 'Almacén' ? '▣ Turno Fijo Almacén:' : '📋 Turno Semanal Asignado:'}</strong>
         Titular: <b>${duty.titular}</b> · Suplente: <b>${duty.suplente}</b> · Hora ref: <b>${duty.hora}</b>
+        ${!hasEnv ? '<br><span style="color:var(--teal);font-weight:700;">ℹ️ Temperatura y Humedad desactivadas por Supervisor para este ambiente.</span>' : ''}
         ${!isWorkday(dateISO) ? '<br><span style="font-weight:700;">⚠️ Nota: La fecha seleccionada figura como fin de semana o feriado.</span>' : ''}
       </div>
       ${duty.suplente ? `<button type="button" class="action-chip-btn" onclick="applySubstitute('${duty.suplente.replace(/'/g, "\\'")}')">Usar Suplente (${duty.suplente})</button>` : ''}
     `;
 
+    // Mostrar u ocultar campos ambientales según interruptor
+    document.getElementById('envInstrumentField').style.display = hasEnv ? 'flex' : 'none';
+    document.getElementById('envCertificateField').style.display = hasEnv ? 'flex' : 'none';
+    envSec.style.display = hasEnv ? 'block' : 'none';
+    document.getElementById('temperature').required = hasEnv;
+    document.getElementById('humidity').required = hasEnv;
+    document.getElementById('environmentResponsible').required = hasEnv;
+
+    if (!hasEnv) {
+      document.getElementById('temperature').value = '';
+      document.getElementById('humidity').value = '';
+      document.getElementById('environmentObservation').value = '';
+    }
+
     // Mostrar u ocultar sección de agua
     waterSec.style.display = cfg.hasWater ? 'block' : 'none';
     document.getElementById('chlorine').required = cfg.hasWater;
+    document.getElementById('waterResponsible').required = cfg.hasWater && !hasEnv;
 
     // Pistas de rango
-    document.getElementById('envCriteriaBadge').textContent = `T: ${cfg.tempMin}–${cfg.tempMax} °C | H: ${cfg.humMin}–${cfg.humMax} %`;
-    document.getElementById('tempHint').textContent = `Rango: ${cfg.tempMin} – ${cfg.tempMax} °C`;
-    document.getElementById('humHint').textContent = `Rango: ${cfg.humMin} – ${cfg.humMax} %`;
+    if (hasEnv) {
+      document.getElementById('envCriteriaBadge').textContent = `T: ${cfg.tempMin}–${cfg.tempMax} °C | H: ${cfg.humMin}–${cfg.humMax} %`;
+      document.getElementById('tempHint').textContent = `Rango: ${cfg.tempMin} – ${cfg.tempMax} °C`;
+      document.getElementById('humHint').textContent = `Rango: ${cfg.humMin} – ${cfg.humMax} %`;
+    }
 
     if (cfg.hasWater) {
       document.getElementById('waterCriteriaBadge').textContent = `Cloro: ${cfg.chlorineMin} – ${cfg.chlorineMax} mg/L`;
@@ -4016,20 +4099,25 @@
 
     sidebarRanges.innerHTML = `
       <strong>ⓘ Límites vigentes (${env})</strong>
-      • Temperatura: <b>${cfg.tempMin} a ${cfg.tempMax} °C</b> (Corr: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>
-      • Humedad: <b>${cfg.humMin} a ${cfg.humMax} %</b><br>
+      ${hasEnv
+        ? `• Temperatura: <b>${cfg.tempMin} a ${cfg.tempMax} °C</b> (Corr: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>• Humedad: <b>${cfg.humMin} a ${cfg.humMax} %</b><br>`
+        : `• Temperatura y Humedad: <b>Desactivadas (N/A)</b><br>`}
       ${cfg.hasWater ? `• Cloro residual: <b>${cfg.chlorineMin} a ${cfg.chlorineMax} mg/L</b>` : '• Calidad de agua: <b>No aplica</b>'}
     `;
 
-    // Alerta de certificado vencido en formulario
-    const certSt = getCertificateStatus(cfg.nextCalDate);
+    // Alerta de certificado vencido en formulario (solo si usa instrumento ambiental)
     const certAlert = document.getElementById('certExpiryAlert');
-    if (certSt.status === 'expired') {
-      certAlert.className = 'live-alert show fail';
-      certAlert.innerHTML = `🚨 <strong>Atención Metrológica:</strong> El certificado <b>${cfg.certificate}</b> del instrumento <b>${cfg.envInstrument}</b> venció el <b>${formatDateDisplay(cfg.nextCalDate)}</b>. Informa al Supervisor.`;
-    } else if (certSt.status === 'warning') {
-      certAlert.className = 'live-alert show warn';
-      certAlert.innerHTML = `⏳ <strong>Aviso Preventivo:</strong> El certificado <b>${cfg.certificate}</b> vencerá en <b>${certSt.daysLeft} día(s)</b> (${formatDateDisplay(cfg.nextCalDate)}).`;
+    if (hasEnv) {
+      const certSt = getCertificateStatus(cfg.nextCalDate);
+      if (certSt.status === 'expired') {
+        certAlert.className = 'live-alert show fail';
+        certAlert.innerHTML = `🚨 <strong>Atención Metrológica:</strong> El certificado <b>${cfg.certificate}</b> del instrumento <b>${cfg.envInstrument}</b> venció el <b>${formatDateDisplay(cfg.nextCalDate)}</b>. Informa al Supervisor.`;
+      } else if (certSt.status === 'warning') {
+        certAlert.className = 'live-alert show warn';
+        certAlert.innerHTML = `⏳ <strong>Aviso Preventivo:</strong> El certificado <b>${cfg.certificate}</b> vencerá en <b>${certSt.daysLeft} día(s)</b> (${formatDateDisplay(cfg.nextCalDate)}).`;
+      } else {
+        certAlert.className = 'live-alert';
+      }
     } else {
       certAlert.className = 'live-alert';
     }
@@ -4038,9 +4126,12 @@
   }
 
   function applySubstitute(subName) {
-    document.getElementById('environmentResponsible').value = subName;
     const env = document.getElementById('environment').value;
-    if (env && appState.config.environments[env]?.hasWater) {
+    const cfg = env ? appState.config.environments[env] : null;
+    if (!cfg || cfg.hasEnv !== false) {
+      document.getElementById('environmentResponsible').value = subName;
+    }
+    if (cfg && cfg.hasWater) {
       document.getElementById('waterResponsible').value = subName;
     }
     showToast(`Responsable cambiado al suplente: ${subName}`);
@@ -4050,22 +4141,23 @@
     const env = document.getElementById('environment').value;
     if (!env || !appState.config.environments[env]) return;
     const cfg = appState.config.environments[env];
+    const hasEnv = cfg.hasEnv !== false;
 
     const tempInput = document.getElementById('temperature');
     const humInput = document.getElementById('humidity');
     const chlInput = document.getElementById('chlorine');
     const hypoInput = document.getElementById('hypochlorite');
 
-    const rawTemp = parseFloat(tempInput.value);
-    const rawHum = parseFloat(humInput.value);
+    const rawTemp = hasEnv ? parseFloat(tempInput.value) : NaN;
+    const rawHum = hasEnv ? parseFloat(humInput.value) : NaN;
     const rawChl = parseFloat(chlInput.value);
     const rawHypo = parseFloat(hypoInput.value);
 
     const corr = Number(cfg.tempCorrection || 0);
-    const corrTemp = !isNaN(rawTemp) ? Number((rawTemp + corr).toFixed(2)) : NaN;
+    const corrTemp = (hasEnv && !isNaN(rawTemp)) ? Number((rawTemp + corr).toFixed(2)) : NaN;
 
     const previewEl = document.getElementById('tempCorrectedPreview');
-    if (!isNaN(corrTemp)) {
+    if (hasEnv && !isNaN(corrTemp)) {
       previewEl.textContent = corr !== 0
         ? `Temperatura corregida (${corr >= 0 ? '+' : ''}${corr} °C): ${corrTemp.toFixed(1)} °C`
         : `Temperatura final: ${corrTemp.toFixed(1)} °C`;
@@ -4076,7 +4168,7 @@
       tempInput.className = '';
     }
 
-    if (!isNaN(rawHum)) {
+    if (hasEnv && !isNaN(rawHum)) {
       const humOk = rawHum >= cfg.humMin && rawHum <= cfg.humMax;
       humInput.className = humOk ? 'input-valid' : 'input-invalid';
     } else {
@@ -4112,18 +4204,23 @@
 
     // Evaluación en vivo
     const evalAlert = document.getElementById('liveEvaluationAlert');
-    if (!isNaN(corrTemp) || !isNaN(rawHum) || (cfg.hasWater && !isNaN(rawChl))) {
+    const hasAnyInput = (hasEnv && (!isNaN(corrTemp) || !isNaN(rawHum))) || (cfg.hasWater && !isNaN(rawChl));
+
+    if (hasAnyInput) {
       const ev = evaluateRecord({
         environment: env,
-        corrected_temperature: corrTemp,
-        humidity: rawHum,
-        chlorine: cfg.hasWater ? rawChl : null
+        temperature: hasEnv && !isNaN(rawTemp) ? rawTemp : null,
+        corrected_temperature: hasEnv && !isNaN(corrTemp) ? corrTemp : null,
+        humidity: hasEnv && !isNaN(rawHum) ? rawHum : null,
+        chlorine: cfg.hasWater && !isNaN(rawChl) ? rawChl : null
       });
+
+      const allComplete = (!hasEnv || (!isNaN(corrTemp) && !isNaN(rawHum))) && (!cfg.hasWater || !isNaN(rawChl));
 
       if (!ev.compliant) {
         evalAlert.className = 'live-alert show fail';
         evalAlert.innerHTML = `❌ <strong>Resultado NO CONFORME:</strong><br>• ${ev.issues.join('<br>• ')}<br><small>Al guardar se abrirá automáticamente una desviación para seguimiento.</small>`;
-      } else if (!isNaN(corrTemp) && !isNaN(rawHum) && (!cfg.hasWater || !isNaN(rawChl))) {
+      } else if (allComplete) {
         evalAlert.className = 'live-alert show ok';
         evalAlert.innerHTML = `✅ <strong>Medición CONFORME:</strong> Todos los parámetros están dentro de los límites establecidos en el formato GCFO120.`;
       } else {
@@ -4155,6 +4252,7 @@
     const env = document.getElementById('environment').value;
     const cfg = appState.config.environments[env];
     if (!cfg) return;
+    const hasEnv = cfg.hasEnv !== false;
 
     const check = evaluateLiveInputs();
     if (check && check.requiresHypo) {
@@ -4163,32 +4261,36 @@
       return;
     }
 
-    const rawTemp = parseFloat(document.getElementById('temperature').value);
-    const corr = Number(cfg.tempCorrection || 0);
-    const corrTemp = Number((rawTemp + corr).toFixed(2));
+    const rawTemp = hasEnv ? parseFloat(document.getElementById('temperature').value) : null;
+    const corr = hasEnv ? Number(cfg.tempCorrection || 0) : 0;
+    const corrTemp = (hasEnv && rawTemp !== null && !isNaN(rawTemp)) ? Number((rawTemp + corr).toFixed(2)) : null;
+    const rawHum = hasEnv ? parseFloat(document.getElementById('humidity').value) : null;
+
     const dateISO = document.getElementById('measurementDate').value;
     const duty = getDutyForDateAndEnv(dateISO, env);
-    const envResp = document.getElementById('environmentResponsible').value.trim();
+
+    const waterResp = cfg.hasWater ? document.getElementById('waterResponsible').value.trim() : '';
+    const envResp = hasEnv ? document.getElementById('environmentResponsible').value.trim() : (waterResp || duty.titular || 'Técnico OI');
 
     const recordObj = {
       id: Date.now(),
       environment: env,
       date: dateISO,
       time: document.getElementById('measurementTime').value,
-      instrument: document.getElementById('environmentInstrument').value.trim(),
-      certificate: document.getElementById('environmentCertificate').value.trim(),
+      instrument: hasEnv ? document.getElementById('environmentInstrument').value.trim() : 'N/A',
+      certificate: hasEnv ? document.getElementById('environmentCertificate').value.trim() : 'N/A',
       temperature: rawTemp,
       temp_correction_applied: corr,
       corrected_temperature: corrTemp,
-      humidity: parseFloat(document.getElementById('humidity').value),
+      humidity: rawHum,
       environmental_responsible: envResp,
-      environmental_observation: document.getElementById('environmentObservation').value.trim(),
+      environmental_observation: hasEnv ? document.getElementById('environmentObservation').value.trim() : 'Temp. y Humedad desactivadas en Tanque Elevado',
       chlorine: cfg.hasWater && document.getElementById('chlorine').value !== '' ? parseFloat(document.getElementById('chlorine').value) : null,
       hypochlorite: cfg.hasWater && document.getElementById('hypochlorite').value !== '' ? parseFloat(document.getElementById('hypochlorite').value) : null,
       dpd_lot: cfg.hasWater ? document.getElementById('dpdLot').value.trim() : '',
       test_bench: cfg.hasWater ? document.getElementById('testBench').value.trim() : '',
       water_instrument: cfg.hasWater ? document.getElementById('waterInstrument').value.trim() : '',
-      water_responsible: cfg.hasWater ? document.getElementById('waterResponsible').value.trim() : '',
+      water_responsible: waterResp,
       water_observation: cfg.hasWater ? document.getElementById('waterObservation').value.trim() : '',
       is_substitute: duty.titular && envResp.toLowerCase() !== duty.titular.toLowerCase(),
       recorded_by_role: appState.role,
@@ -4257,7 +4359,9 @@
 
     tbody.innerHTML = list.map((r, idx) => {
       const ev = evaluateRecord(r);
-      const corrTemp = Number(r.corrected_temperature ?? r.temperature);
+      const hasTemp = r.temperature !== null && r.temperature !== '' && r.temperature !== undefined;
+      const corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN;
+      const hasHum = r.humidity !== null && r.humidity !== '' && r.humidity !== undefined;
       const chlTxt = (r.chlorine !== null && r.chlorine !== '' && r.chlorine !== undefined) ? Number(r.chlorine).toFixed(2) : 'N/A';
 
       let statusHtml = ev.compliant
@@ -4266,14 +4370,16 @@
           ? `<span class="badge badge-warn">NC · CERRADA</span>`
           : `<span class="badge badge-fail">NO CONFORME</span>`);
 
+      const tempFail = hasTemp && !ev.compliant && (corrTemp < appState.config.environments[r.environment]?.tempMin || corrTemp > appState.config.environments[r.environment]?.tempMax);
+
       return `
         <tr>
           <td>${list.length - idx}</td>
           <td class="table-strong">${formatDateDisplay(r.date)}</td>
           <td>${r.time}</td>
           <td>${r.environment}</td>
-          <td class="${!ev.compliant && (corrTemp < appState.config.environments[r.environment]?.tempMin || corrTemp > appState.config.environments[r.environment]?.tempMax) ? 'val-fail' : ''}">${corrTemp.toFixed(1)}</td>
-          <td>${Number(r.humidity).toFixed(1)}</td>
+          <td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td>
+          <td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td>
           <td>${chlTxt}</td>
           <td>${statusHtml}</td>
           <td>${r.environmental_responsible} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td>
@@ -4288,6 +4394,8 @@
     if (!rec) return;
     const ev = evaluateRecord(rec);
     const isSup = appState.role === 'supervisor';
+    const hasTemp = rec.temperature !== null && rec.temperature !== '' && rec.temperature !== undefined;
+    const hasHum = rec.humidity !== null && rec.humidity !== '' && rec.humidity !== undefined;
 
     document.getElementById('modalTitle').textContent = `${rec.environment} · ${formatDateDisplay(rec.date)} (${rec.time})`;
     document.getElementById('modalStatusBadge').innerHTML = ev.compliant
@@ -4314,7 +4422,7 @@
           ${isSup ? `
             <div class="capa-form-box">
               <strong style="color:var(--red);font-size:12px;">Cerrar Acción Correctiva (Supervisor)</strong>
-              <textarea id="capaActionInput" rows="2" placeholder="Describe la acción correctiva aplicada (ej. Ajuste de climatización / redosificación de cloro)..."></textarea>
+              <textarea id="capaActionInput" rows="2" placeholder="Describe la acción correctiva aplicada..."></textarea>
               <input type="text" id="capaClosedByInput" placeholder="Nombre del Supervisor que aprueba el cierre" value="Supervisor OI">
               <button type="button" class="primary-btn" onclick="saveCapaClosure(${rec.id})">Guardar cierre de desviación</button>
             </div>
@@ -4343,10 +4451,10 @@
       <div>
         <div class="detail-group-title">Condiciones Ambientales</div>
         <div class="detail-grid">
-          <div class="detail-item"><span class="detail-label">Instrumento / Certificado</span><span class="detail-value">${rec.instrument || '--'} / ${rec.certificate || '--'}</span></div>
-          <div class="detail-item"><span class="detail-label">Responsable Ambiental</span><span class="detail-value">${rec.environmental_responsible}</span></div>
-          <div class="detail-item"><span class="detail-label">Temperatura Leída / Corregida</span><span class="detail-value">${Number(rec.temperature).toFixed(1)} °C → <b>${Number(rec.corrected_temperature ?? rec.temperature).toFixed(1)} °C</b></span></div>
-          <div class="detail-item"><span class="detail-label">Humedad Relativa</span><span class="detail-value">${Number(rec.humidity).toFixed(1)} %</span></div>
+          <div class="detail-item"><span class="detail-label">Instrumento / Certificado</span><span class="detail-value">${rec.instrument || 'N/A'} / ${rec.certificate || 'N/A'}</span></div>
+          <div class="detail-item"><span class="detail-label">Responsable</span><span class="detail-value">${rec.environmental_responsible}</span></div>
+          <div class="detail-item"><span class="detail-label">Temperatura Leída / Corregida</span><span class="detail-value">${hasTemp ? `${Number(rec.temperature).toFixed(1)} °C → <b>${Number(rec.corrected_temperature ?? rec.temperature).toFixed(1)} °C</b>` : 'N/A (Desactivada)'}</span></div>
+          <div class="detail-item"><span class="detail-label">Humedad Relativa</span><span class="detail-value">${hasHum ? Number(rec.humidity).toFixed(1) + ' %' : 'N/A (Desactivada)'}</span></div>
           <div class="detail-item full"><span class="detail-label">Observación Ambiental</span><span class="detail-value">${rec.environmental_observation || 'Sin observaciones'}</span></div>
         </div>
       </div>
@@ -4445,19 +4553,21 @@
     const envs = Object.keys(appState.config.environments);
     grid.innerHTML = envs.map(env => {
       const cfg = appState.config.environments[env];
+      const hasEnv = cfg.hasEnv !== false;
       return `
         <div class="env-card">
           <div class="env-card-top">
             <div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div>
             <div>
               <h3>${env}</h3>
-              <p>Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b></p>
+              <p>${hasEnv ? `Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b>` : 'Control ambiental desactivado (Solo agua)'}</p>
             </div>
           </div>
           <div class="env-detail">
-            • Rango de Temperatura: <strong>${cfg.tempMin} °C a ${cfg.tempMax} °C</strong> (Corrección: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>
-            • Rango de Humedad Relativa: <strong>${cfg.humMin} % a ${cfg.humMax} %</strong><br>
-            • Cloro Residual Libre: <strong>${cfg.hasWater ? `${cfg.chlorineMin} mg/L a ${cfg.chlorineMax} mg/L (Inst. ${cfg.waterInstrument})` : 'No aplica en esta área'}</strong>
+            ${hasEnv
+              ? `• Rango de Temperatura: <strong>${cfg.tempMin} °C a ${cfg.tempMax} °C</strong> (Corrección: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>• Rango de Humedad Relativa: <strong>${cfg.humMin} % a ${cfg.humMax} %</strong><br>`
+              : `• Temperatura y Humedad: <strong>Desactivadas por el Supervisor</strong><br>`}
+            • Cloro Residual Libre: <strong>${cfg.hasWater ? `${cfg.chlorineMin} mg/L a ${cfg.chlorineMax} mg/L` : 'No aplica en esta área'}</strong>
           </div>
         </div>
       `;
@@ -4478,14 +4588,13 @@
 
       return `
         <tr data-inst-env="${env}">
-          <td class="table-strong">${env}</td>
+          <td class="table-strong">${env} ${cfg.hasEnv === false ? '<span class="badge badge-neutral">Amb. Off</span>' : ''}</td>
           <td><input type="text" class="inst-code" value="${cfg.envInstrument || ''}" ${isSup ? '' : 'disabled'}></td>
           <td><input type="text" class="inst-cert" value="${cfg.certificate || ''}" ${isSup ? '' : 'disabled'}></td>
           <td><input type="date" class="inst-last" value="${cfg.lastCalDate || ''}" ${isSup ? '' : 'disabled'}></td>
           <td><input type="date" class="inst-next" value="${cfg.nextCalDate || ''}" ${isSup ? '' : 'disabled'}></td>
           <td>${badge}</td>
           <td><input type="number" step="0.1" class="inst-corr" value="${cfg.tempCorrection ?? 0}" ${isSup ? '' : 'disabled'}></td>
-          <td>${cfg.hasWater ? `<input type="text" class="inst-water" value="${cfg.waterInstrument || ''}" ${isSup ? '' : 'disabled'}>` : '<span class="badge badge-neutral">N/A</span>'}</td>
         </tr>
       `;
     }).join('');
@@ -4503,8 +4612,6 @@
       cfg.lastCalDate = tr.querySelector('.inst-last').value;
       cfg.nextCalDate = tr.querySelector('.inst-next').value;
       cfg.tempCorrection = parseFloat(tr.querySelector('.inst-corr').value) || 0;
-      const waterEl = tr.querySelector('.inst-water');
-      if (waterEl) cfg.waterInstrument = waterEl.value.trim();
     });
 
     await saveConfigToSupabase();
@@ -4520,7 +4627,7 @@
     const weeks = [];
     const firstDay = new Date(year, month, 1);
     const start = new Date(firstDay);
-    start.setDate(firstDay.getDate() - firstDay.getDay()); // Domingo de la primera semana
+    start.setDate(firstDay.getDate() - firstDay.getDay());
 
     let cursor = new Date(start);
     while (cursor.getFullYear() < year || (cursor.getFullYear() === year && cursor.getMonth() <= month)) {
@@ -4550,7 +4657,6 @@
     const isSup = appState.role === 'supervisor';
     const todayISO = getTodayISO();
 
-    // 1. Apartado fijo de Almacén
     const st = appState.config.storageSchedule || DEFAULT_CONFIG.storageSchedule;
     document.getElementById('storageTitularInput').value = st.titular || 'Sandro Calero';
     document.getElementById('storageSuplenteInput').value = st.suplente || 'Inés Apaza';
@@ -4573,7 +4679,6 @@
       stBadge.textContent = 'Día no laborable';
     }
 
-    // 2. Calendario mensual de cloro
     const month = parseInt(document.getElementById('calMonthSelect').value, 10);
     const year = parseInt(document.getElementById('calYearInput').value, 10) || new Date().getFullYear();
 
@@ -4715,7 +4820,6 @@
     const names = appState.staff.map(s => s.nombre);
     if (names.length < 2) return;
 
-    // Recolectar todas las semanas únicas del año
     const uniqueAnchors = new Map();
     for (let m = 0; m < 12; m++) {
       getMonthWeeks(year, m).forEach(wk => {
@@ -4829,8 +4933,10 @@
 
     list.forEach(r => {
       if (evaluateRecord(r).compliant) okCount++;
-      const t = Number(r.corrected_temperature ?? r.temperature);
-      if (!isNaN(t)) { tempSum += t; tempCount++; }
+      if (r.temperature !== null && r.temperature !== '' && r.temperature !== undefined) {
+        const t = Number(r.corrected_temperature ?? r.temperature);
+        if (!isNaN(t)) { tempSum += t; tempCount++; }
+      }
       if (r.chlorine !== null && r.chlorine !== '') { chlSum += Number(r.chlorine); chlCount++; }
     });
 
@@ -4850,7 +4956,9 @@
 
     tbody.innerHTML = list.map(r => {
       const ev = evaluateRecord(r);
-      const corrTemp = Number(r.corrected_temperature ?? r.temperature);
+      const hasTemp = r.temperature !== null && r.temperature !== '' && r.temperature !== undefined;
+      const corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN;
+      const hasHum = r.humidity !== null && r.humidity !== '' && r.humidity !== undefined;
       const obs = [r.environmental_observation, r.water_observation, r.capa?.action ? `CAPA: ${r.capa.action}` : ''].filter(Boolean).join(' | ');
       return `
         <tr>
@@ -4858,8 +4966,8 @@
           <td>${r.time}</td>
           <td>${r.environment}</td>
           <td>${r.instrument || ''} / ${r.certificate || ''}</td>
-          <td>${corrTemp.toFixed(1)}</td>
-          <td>${Number(r.humidity).toFixed(1)}</td>
+          <td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td>
+          <td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td>
           <td>${r.chlorine !== null && r.chlorine !== '' ? Number(r.chlorine).toFixed(2) : 'N/A'}</td>
           <td>${r.hypochlorite !== null && r.hypochlorite !== '' ? r.hypochlorite : '-'}</td>
           <td>${r.dpd_lot || '-'}</td>
@@ -4887,8 +4995,8 @@
       const ev = evaluateRecord(r);
       return [
         r.date, r.time, r.environment, r.instrument || '', r.certificate || '',
-        r.temperature, r.temp_correction_applied || 0, r.corrected_temperature ?? r.temperature,
-        r.humidity, r.chlorine ?? '', r.hypochlorite ?? '', r.dpd_lot || '', r.test_bench || '',
+        r.temperature ?? '', r.temp_correction_applied || 0, r.corrected_temperature ?? r.temperature ?? '',
+        r.humidity ?? '', r.chlorine ?? '', r.hypochlorite ?? '', r.dpd_lot || '', r.test_bench || '',
         ev.compliant ? 'CONFORME' : 'NO CONFORME', r.environmental_responsible,
         (r.environmental_observation || '').replace(/[\r\n;]+/g, ' '),
         (r.water_observation || '').replace(/[\r\n;]+/g, ' ')
@@ -4919,7 +5027,7 @@
   }
 
   // =========================================================================
-  // 12. CONFIGURACIÓN, CATÁLOGO DE PERSONAL Y RESPALDO JSON
+  // 12. CONFIGURACIÓN (CON INTERRUPTOR EN TANQUE ELEVADO), PERSONAL Y JSON
   // =========================================================================
   function renderStaffDatalistAndChips() {
     const datalist = document.getElementById('staffDatalist');
@@ -4987,6 +5095,12 @@
     showToast(`Técnico ${name} retirado del catálogo.`);
   }
 
+  function toggleElevatedTankEnv(checked) {
+    if (appState.role !== 'supervisor') return;
+    appState.config.environments['Tanque Elevado'].hasEnv = checked;
+    renderConfigForm();
+  }
+
   function renderConfigForm() {
     const isSup = appState.role === 'supervisor';
     const container = document.getElementById('configCardsContainer');
@@ -4994,6 +5108,20 @@
 
     container.innerHTML = envs.map(env => {
       const cfg = appState.config.environments[env];
+      const hasEnv = cfg.hasEnv !== false;
+
+      const headerRightHtml = env === 'Tanque Elevado'
+        ? `
+          <label class="toggle-switch-wrap" title="Activar o desactivar Temperatura y Humedad Relativa en Tanque Elevado">
+            <span class="toggle-status-text">${hasEnv ? 'Temp/Hum Activa' : 'Temp/Hum Inactiva'}</span>
+            <span class="toggle-switch">
+              <input type="checkbox" class="cfg-has-env" ${hasEnv ? 'checked' : ''} ${isSup ? '' : 'disabled'} onchange="toggleElevatedTankEnv(this.checked)">
+              <span class="toggle-slider"></span>
+            </span>
+          </label>
+        `
+        : `<span class="badge badge-neutral">${cfg.hasWater ? 'Ambiental + Agua' : 'Solo Ambiental'}</span>`;
+
       return `
         <div class="config-env-card" data-cfg-env="${env}">
           <div class="config-env-head">
@@ -5001,19 +5129,23 @@
               <span style="font-size:18px;">${cfg.icon}</span>
               <h3>${env}</h3>
             </div>
-            <span class="badge badge-neutral">${cfg.hasWater ? 'Ambiental + Agua' : 'Solo Ambiental'}</span>
+            ${headerRightHtml}
           </div>
 
           <div class="config-param-row">
             <div class="config-param-label">Temperatura <small>Unidad: °C</small></div>
-            <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-tmin" value="${cfg.tempMin}" ${isSup ? '' : 'disabled'}></div>
-            <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-tmax" value="${cfg.tempMax}" ${isSup ? '' : 'disabled'}></div>
+            ${hasEnv ? `
+              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-tmin" value="${cfg.tempMin}" ${isSup ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-tmax" value="${cfg.tempMax}" ${isSup ? '' : 'disabled'}></div>
+            ` : `<div class="config-na-box">Temperatura desactivada en Tanque Elevado</div>`}
           </div>
 
           <div class="config-param-row">
             <div class="config-param-label">Humedad Relativa <small>Unidad: %</small></div>
-            <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-hmin" value="${cfg.humMin}" ${isSup ? '' : 'disabled'}></div>
-            <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-hmax" value="${cfg.humMax}" ${isSup ? '' : 'disabled'}></div>
+            ${hasEnv ? `
+              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-hmin" value="${cfg.humMin}" ${isSup ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-hmax" value="${cfg.humMax}" ${isSup ? '' : 'disabled'}></div>
+            ` : `<div class="config-na-box">Humedad Relativa desactivada en Tanque Elevado</div>`}
           </div>
 
           <div class="config-param-row">
@@ -5054,10 +5186,23 @@
     document.querySelectorAll('.config-env-card').forEach(card => {
       const env = card.dataset.cfgEnv;
       const cfg = appState.config.environments[env];
-      cfg.tempMin = parseFloat(card.querySelector('.cfg-tmin').value);
-      cfg.tempMax = parseFloat(card.querySelector('.cfg-tmax').value);
-      cfg.humMin = parseFloat(card.querySelector('.cfg-hmin').value);
-      cfg.humMax = parseFloat(card.querySelector('.cfg-hmax').value);
+
+      const hasEnvCheck = card.querySelector('.cfg-has-env');
+      if (hasEnvCheck) {
+        cfg.hasEnv = hasEnvCheck.checked;
+      }
+
+      if (cfg.hasEnv !== false) {
+        const tMinEl = card.querySelector('.cfg-tmin');
+        const tMaxEl = card.querySelector('.cfg-tmax');
+        const hMinEl = card.querySelector('.cfg-hmin');
+        const hMaxEl = card.querySelector('.cfg-hmax');
+        if (tMinEl) cfg.tempMin = parseFloat(tMinEl.value);
+        if (tMaxEl) cfg.tempMax = parseFloat(tMaxEl.value);
+        if (hMinEl) cfg.humMin = parseFloat(hMinEl.value);
+        if (hMaxEl) cfg.humMax = parseFloat(hMaxEl.value);
+      }
+
       if (cfg.hasWater) {
         cfg.chlorineMin = parseFloat(card.querySelector('.cfg-cmin').value);
         cfg.chlorineMax = parseFloat(card.querySelector('.cfg-cmax').value);
@@ -5066,7 +5211,9 @@
 
     await saveConfigToSupabase();
     renderDashboard();
-    showToast('✅ Límites aceptables guardados en Supabase.');
+    renderEnvironmentsView();
+    renderInstrumentsTable();
+    showToast('✅ Límites y configuración de Tanque Elevado guardados en Supabase.');
   });
 
   document.getElementById('chlorineToleranceForm').addEventListener('submit', async e => {
@@ -5104,7 +5251,7 @@
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const backup = {
       exportedAt: new Date().toISOString(),
-      version: 'GCFO120-Supabase-1.0',
+      version: 'GCFO120-Supabase-1.2',
       staff: appState.staff,
       config: appState.config,
       schedules: appState.schedules,
@@ -5127,6 +5274,7 @@
 
       if (data.config) {
         appState.config = Object.assign({}, DEFAULT_CONFIG, data.config);
+        appState.config.environments = normalizeEnvironmentsConfig(data.config.environments);
         await saveConfigToSupabase();
       }
 
@@ -5193,14 +5341,12 @@
     if (e.target.id === 'roleModal') closeRoleModal();
   });
 
-  // Listeners de formulario
   document.getElementById('environment').addEventListener('change', onEnvironmentOrDateChange);
   document.getElementById('measurementDate').addEventListener('change', onEnvironmentOrDateChange);
   ['temperature', 'humidity', 'chlorine', 'hypochlorite'].forEach(id => {
     document.getElementById(id).addEventListener('input', evaluateLiveInputs);
   });
 
-  // Listeners de filtros y gráficos
   ['chartEnvSelect', 'chartVarSelect'].forEach(id => {
     document.getElementById(id).addEventListener('change', drawControlChart);
   });
@@ -5216,7 +5362,6 @@
 
   window.addEventListener('resize', drawControlChart);
 
-  // Arranque del sistema
   (function init() {
     const now = new Date();
     document.getElementById('measurementDate').value = getTodayISO();
