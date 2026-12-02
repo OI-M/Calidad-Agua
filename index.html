@@ -477,7 +477,7 @@
       font-weight: 700;
     }
 
-    /* INTERRUPTOR (SWITCH) PARA HABILITAR/DESHABILITAR VARIABLES EN CONFIGURACIÓN */
+    /* INTERRUPTOR (SWITCH) PARA HABILITAR/DESHABILITAR VARIABLES E INSTRUMENTOS */
     .toggle-switch-wrap {
       display: inline-flex;
       align-items: center;
@@ -1288,6 +1288,11 @@
       background: #f4f7fb;
       color: #6c7c8e;
       border-color: #e6ecf2;
+    }
+
+    .inst-table tr.inst-row-disabled td {
+      background: #fafbfd;
+      color: #94a3b8;
     }
 
     /* APARTADO DEDICADO DE PROGRAMACIÓN DE ALMACÉN */
@@ -2736,13 +2741,13 @@
           <div>
             <div class="eyebrow">Trazabilidad Metrológica</div>
             <h1>Instrumentos, certificados y corrección</h1>
-            <p class="page-description">Control de vigencia de calibración y factor de corrección aplicado a las lecturas de temperatura.</p>
+            <p class="page-description">Control de vigencia de calibración, activación del termohigrómetro por ambiente y factor de corrección.</p>
           </div>
           <button type="submit" form="instrumentsConfigForm" class="primary-btn supervisor-only">Guardar vigencia y correcciones</button>
         </div>
 
         <div class="readonly-banner">
-          <span>🔒 Estás en modo <strong>Técnico (Solo lectura)</strong>. Para modificar fechas de calibración o factores de corrección, cambia a perfil Supervisor.</span>
+          <span>🔒 Estás en modo <strong>Técnico (Solo lectura)</strong>. Para activar/desactivar instrumentos o modificar fechas de calibración, cambia a perfil Supervisor.</span>
           <button type="button" class="action-chip-btn" onclick="openRoleModal('supervisor')">Desbloquear como Supervisor</button>
         </div>
 
@@ -2753,6 +2758,7 @@
                 <thead>
                   <tr>
                     <th>AMBIENTE</th>
+                    <th>ESTADO INST.</th>
                     <th>INST. AMBIENTAL</th>
                     <th>CERTIFICADO</th>
                     <th>FECHA CALIBRACIÓN</th>
@@ -2764,7 +2770,7 @@
                 <tbody id="instrumentsTableBody"></tbody>
               </table>
             </div>
-            <div class="demo-note">ⓘ El factor de corrección (ej. -0.2 o +0.1) se suma automáticamente a la temperatura leída al guardar una medición.</div>
+            <div class="demo-note">ⓘ Si desactivas el instrumento en Tanque Elevado (porque no se mide temperatura ni humedad allí), no se exigirá ni se alertará por vencimiento de ese certificado.</div>
           </div>
         </form>
       </section>
@@ -3741,12 +3747,15 @@
     const todayISO = getTodayISO();
     const envs = Object.keys(appState.config.environments);
 
+    let activeInstCount = 0;
     let validCount = 0;
     const expiredList = [];
     const warningList = [];
 
     envs.forEach(env => {
       const cfg = appState.config.environments[env];
+      if (cfg.hasEnv === false) return; // Ignorar instrumentos desactivados
+      activeInstCount++;
       const st = getCertificateStatus(cfg.nextCalDate);
       if (st.status === 'expired') {
         expiredList.push(`<strong>${env}</strong> (Inst. ${cfg.envInstrument} · ${cfg.certificate} venció el ${formatDateDisplay(cfg.nextCalDate)})`);
@@ -3820,10 +3829,10 @@
     document.getElementById('kpiNonCompliant').textContent = openDeviations;
     document.getElementById('kpiNonCompliantFoot').textContent = `${totalNonCompliant} No Conformes históricas`;
 
-    document.getElementById('kpiCertStatus').textContent = `${validCount}/${envs.length}`;
+    document.getElementById('kpiCertStatus').textContent = `${validCount}/${activeInstCount}`;
     document.getElementById('kpiCertFoot').textContent = expiredList.length > 0
       ? `${expiredList.length} certificado(s) vencido(s)`
-      : (warningList.length > 0 ? `${warningList.length} próximo(s) a vencer` : 'Todos al día');
+      : (warningList.length > 0 ? `${warningList.length} próximo(s) a vencer` : 'Todos los activos al día');
 
     const scheduleListEl = document.getElementById('dashboardScheduleList');
     document.getElementById('dashScheduleSubtitle').textContent = isWorkday(todayISO)
@@ -4060,7 +4069,7 @@
       <div>
         <strong>${env === 'Almacén' ? '▣ Turno Fijo Almacén:' : '📋 Turno Semanal Asignado:'}</strong>
         Titular: <b>${duty.titular}</b> · Suplente: <b>${duty.suplente}</b> · Hora ref: <b>${duty.hora}</b>
-        ${!hasEnv ? '<br><span style="color:var(--teal);font-weight:700;">ℹ️ Temperatura y Humedad desactivadas por Supervisor para este ambiente.</span>' : ''}
+        ${!hasEnv ? '<br><span style="color:var(--teal);font-weight:700;">ℹ️ Temperatura, Humedad e instrumento ambiental desactivados por Supervisor para este ambiente.</span>' : ''}
         ${!isWorkday(dateISO) ? '<br><span style="font-weight:700;">⚠️ Nota: La fecha seleccionada figura como fin de semana o feriado.</span>' : ''}
       </div>
       ${duty.suplente ? `<button type="button" class="action-chip-btn" onclick="applySubstitute('${duty.suplente.replace(/'/g, "\\'")}')">Usar Suplente (${duty.suplente})</button>` : ''}
@@ -4105,7 +4114,7 @@
       ${cfg.hasWater ? `• Cloro residual: <b>${cfg.chlorineMin} a ${cfg.chlorineMax} mg/L</b>` : '• Calidad de agua: <b>No aplica</b>'}
     `;
 
-    // Alerta de certificado vencido en formulario (solo si usa instrumento ambiental)
+    // Alerta de certificado vencido en formulario (solo si el instrumento está activo)
     const certAlert = document.getElementById('certExpiryAlert');
     if (hasEnv) {
       const certSt = getCertificateStatus(cfg.nextCalDate);
@@ -4175,7 +4184,6 @@
       humInput.className = '';
     }
 
-    // Validar tendencia de cloro
     const trendAlert = document.getElementById('chlorineTrendAlert');
     let requiresHypo = false;
 
@@ -4202,7 +4210,6 @@
       trendAlert.className = 'live-alert';
     }
 
-    // Evaluación en vivo
     const evalAlert = document.getElementById('liveEvaluationAlert');
     const hasAnyInput = (hasEnv && (!isNaN(corrTemp) || !isNaN(rawHum))) || (cfg.hasWater && !isNaN(rawChl));
 
@@ -4546,7 +4553,7 @@
   }
 
   // =========================================================================
-  // 9. AMBIENTES E INSTRUMENTOS METROLÓGICOS
+  // 9. AMBIENTES E INSTRUMENTOS METROLÓGICOS (CON INTERRUPTOR DE ACTIVACIÓN)
   // =========================================================================
   function renderEnvironmentsView() {
     const grid = document.getElementById('environmentsCardsGrid');
@@ -4560,7 +4567,7 @@
             <div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div>
             <div>
               <h3>${env}</h3>
-              <p>${hasEnv ? `Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b>` : 'Control ambiental desactivado (Solo agua)'}</p>
+              <p>${hasEnv ? `Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b>` : 'Instrumento ambiental desactivado (Solo agua)'}</p>
             </div>
           </div>
           <div class="env-detail">
@@ -4574,6 +4581,33 @@
     }).join('');
   }
 
+  function toggleInstrumentRowUI(checkbox) {
+    const tr = checkbox.closest('tr');
+    const active = checkbox.checked;
+    const isSup = appState.role === 'supervisor';
+
+    tr.classList.toggle('inst-row-disabled', !active);
+    const statusText = tr.querySelector('.inst-toggle-label');
+    if (statusText) statusText.textContent = active ? 'Activo' : 'Inactivo';
+
+    tr.querySelectorAll('.inst-code, .inst-cert, .inst-last, .inst-next, .inst-corr').forEach(inp => {
+      inp.disabled = !isSup || !active;
+    });
+
+    const certCell = tr.querySelector('.inst-cert-status-cell');
+    if (certCell) {
+      if (!active) {
+        certCell.innerHTML = '<span class="badge badge-neutral">No aplica (Inactivo)</span>';
+      } else {
+        const nextVal = tr.querySelector('.inst-next').value;
+        const st = getCertificateStatus(nextVal);
+        certCell.innerHTML = st.status === 'expired'
+          ? `<span class="badge badge-fail">${st.label}</span>`
+          : (st.status === 'warning' ? `<span class="badge badge-warn">${st.label}</span>` : `<span class="badge badge-ok">${st.label}</span>`);
+      }
+    }
+  }
+
   function renderInstrumentsTable() {
     const tbody = document.getElementById('instrumentsTableBody');
     const isSup = appState.role === 'supervisor';
@@ -4581,20 +4615,35 @@
 
     tbody.innerHTML = envs.map(env => {
       const cfg = appState.config.environments[env];
+      const active = cfg.hasEnv !== false;
       const st = getCertificateStatus(cfg.nextCalDate);
-      const badge = st.status === 'expired'
-        ? `<span class="badge badge-fail">${st.label}</span>`
-        : (st.status === 'warning' ? `<span class="badge badge-warn">${st.label}</span>` : `<span class="badge badge-ok">${st.label}</span>`);
+
+      const badge = !active
+        ? `<span class="badge badge-neutral">No aplica (Inactivo)</span>`
+        : (st.status === 'expired'
+          ? `<span class="badge badge-fail">${st.label}</span>`
+          : (st.status === 'warning' ? `<span class="badge badge-warn">${st.label}</span>` : `<span class="badge badge-ok">${st.label}</span>`));
+
+      const disabledAttr = (!isSup || !active) ? 'disabled' : '';
 
       return `
-        <tr data-inst-env="${env}">
-          <td class="table-strong">${env} ${cfg.hasEnv === false ? '<span class="badge badge-neutral">Amb. Off</span>' : ''}</td>
-          <td><input type="text" class="inst-code" value="${cfg.envInstrument || ''}" ${isSup ? '' : 'disabled'}></td>
-          <td><input type="text" class="inst-cert" value="${cfg.certificate || ''}" ${isSup ? '' : 'disabled'}></td>
-          <td><input type="date" class="inst-last" value="${cfg.lastCalDate || ''}" ${isSup ? '' : 'disabled'}></td>
-          <td><input type="date" class="inst-next" value="${cfg.nextCalDate || ''}" ${isSup ? '' : 'disabled'}></td>
-          <td>${badge}</td>
-          <td><input type="number" step="0.1" class="inst-corr" value="${cfg.tempCorrection ?? 0}" ${isSup ? '' : 'disabled'}></td>
+        <tr data-inst-env="${env}" class="${!active ? 'inst-row-disabled' : ''}">
+          <td class="table-strong">${env}</td>
+          <td>
+            <label class="toggle-switch-wrap" title="Activar o desactivar instrumento ambiental para ${env}">
+              <span class="toggle-switch">
+                <input type="checkbox" class="inst-active-toggle" ${active ? 'checked' : ''} ${isSup ? '' : 'disabled'} onchange="toggleInstrumentRowUI(this)">
+                <span class="toggle-slider"></span>
+              </span>
+              <span class="toggle-status-text inst-toggle-label">${active ? 'Activo' : 'Inactivo'}</span>
+            </label>
+          </td>
+          <td><input type="text" class="inst-code" value="${cfg.envInstrument || ''}" ${disabledAttr}></td>
+          <td><input type="text" class="inst-cert" value="${cfg.certificate || ''}" ${disabledAttr}></td>
+          <td><input type="date" class="inst-last" value="${cfg.lastCalDate || ''}" ${disabledAttr}></td>
+          <td><input type="date" class="inst-next" value="${cfg.nextCalDate || ''}" ${disabledAttr}></td>
+          <td class="inst-cert-status-cell">${badge}</td>
+          <td><input type="number" step="0.1" class="inst-corr" value="${cfg.tempCorrection ?? 0}" ${disabledAttr}></td>
         </tr>
       `;
     }).join('');
@@ -4607,6 +4656,8 @@
     document.querySelectorAll('#instrumentsTableBody tr').forEach(tr => {
       const env = tr.dataset.instEnv;
       const cfg = appState.config.environments[env];
+      const toggleEl = tr.querySelector('.inst-active-toggle');
+      if (toggleEl) cfg.hasEnv = toggleEl.checked;
       cfg.envInstrument = tr.querySelector('.inst-code').value.trim();
       cfg.certificate = tr.querySelector('.inst-cert').value.trim();
       cfg.lastCalDate = tr.querySelector('.inst-last').value;
@@ -4616,8 +4667,10 @@
 
     await saveConfigToSupabase();
     renderInstrumentsTable();
+    renderConfigForm();
+    renderEnvironmentsView();
     renderDashboard();
-    showToast('✅ Vigencia de certificados y correcciones guardadas en Supabase.');
+    showToast('✅ Configuración de instrumentos y certificados guardada en Supabase.');
   });
 
   // =========================================================================
@@ -5099,6 +5152,7 @@
     if (appState.role !== 'supervisor') return;
     appState.config.environments['Tanque Elevado'].hasEnv = checked;
     renderConfigForm();
+    renderInstrumentsTable();
   }
 
   function renderConfigForm() {
@@ -5251,7 +5305,7 @@
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const backup = {
       exportedAt: new Date().toISOString(),
-      version: 'GCFO120-Supabase-1.2',
+      version: 'GCFO120-Supabase-1.3',
       staff: appState.staff,
       config: appState.config,
       schedules: appState.schedules,
