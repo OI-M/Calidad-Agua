@@ -10,9 +10,10 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Consultar tabla personal en Supabase
+      - name: Ejecutar ping seguro en Supabase
         run: |
           curl -f -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
-            "https://odhcmnzrpuqcihvrsuvz.supabase.co/rest/v1/personal?select=id&limit=1" \
+            -X POST "https://odhcmnzrpuqcihvrsuvz.supabase.co/rest/v1/rpc/keep_alive_ping" \
             -H "apikey: sb_publishable_5BnPhTWujfYusbB1S1TSTA_fin5obZp" \
-            -H "Authorization: Bearer sb_publishable_5BnPhTWujfYusbB1S1TSTA_fin5obZp"
+            -H "Authorization: Bearer sb_publishable_5BnPhTWujfYusbB1S1TSTA_fin5obZp" \
+            -H "Content-Type: application/json"
