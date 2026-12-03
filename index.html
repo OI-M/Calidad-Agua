@@ -617,34 +617,11 @@
       white-space: nowrap;
     }
 
-    .badge-ok {
-      background: var(--green-bg);
-      color: var(--green);
-      border: 1px solid #bde5d2;
-    }
-
-    .badge-fail {
-      background: var(--red-bg);
-      color: var(--red);
-      border: 1px solid #f3c6c9;
-    }
-
-    .badge-warn {
-      background: var(--orange-bg);
-      color: #b46c15;
-      border: 1px solid #f5d8aa;
-    }
-
-    .badge-neutral {
-      background: #f0f4f8;
-      color: #5b6d82;
-      border: 1px solid #dce4ee;
-    }
-
-    .val-fail {
-      color: var(--red);
-      font-weight: 700;
-    }
+    .badge-ok { background: var(--green-bg); color: var(--green); border: 1px solid #bde5d2; }
+    .badge-fail { background: var(--red-bg); color: var(--red); border: 1px solid #f3c6c9; }
+    .badge-warn { background: var(--orange-bg); color: #b46c15; border: 1px solid #f5d8aa; }
+    .badge-neutral { background: #f0f4f8; color: #5b6d82; border: 1px solid #dce4ee; }
+    .val-fail { color: var(--red); font-weight: 700; }
 
     /* INTERRUPTOR (SWITCH) */
     .toggle-switch-wrap {
@@ -663,11 +640,7 @@
       flex-shrink: 0;
     }
 
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
 
     .toggle-slider {
       position: absolute;
@@ -695,6 +668,108 @@
     .toggle-switch input:checked + .toggle-slider:before { transform: translateX(18px); }
     .toggle-switch input:disabled + .toggle-slider { opacity: .55; cursor: not-allowed; }
     .toggle-status-text { font-size: 11px; font-weight: 700; color: var(--navy); }
+
+    /* CALCULADORA DE DOSIFICACIÓN DE CLORO */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .calc-presets-row {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .calc-preset-chip {
+      border: 1px solid #c6defc;
+      background: #f0f7ff;
+      color: var(--navy);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      transition: .15s;
+    }
+
+    .calc-preset-chip:hover, .calc-preset-chip.active {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+
+    .calc-result-card {
+      background: linear-gradient(145deg, #142b4a, #1f4c82);
+      color: white;
+      border-radius: 15px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(20, 43, 74, .18);
+    }
+
+    .calc-result-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #93c5fd;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .calc-result-value {
+      font-family: Manrope, sans-serif;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: #ffffff;
+      margin: 4px 0 8px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .calc-result-unit {
+      font-size: 18px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .calc-result-status {
+      background: rgba(255, 255, 255, .1);
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .calc-formula-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+      font-size: 11.5px;
+      color: #475569;
+      line-height: 1.7;
+    }
+
+    .calc-formula-code {
+      display: block;
+      background: #eef4fb;
+      border-left: 3px solid var(--blue);
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 11.5px;
+      color: var(--navy);
+      font-weight: 700;
+      margin: 8px 0;
+    }
 
     /* DASHBOARD */
     .welcome-banner {
@@ -1672,7 +1747,7 @@
 
     @media(max-width:1100px) {
       .kpi-grid, .report-stats-grid, .storage-schedule-grid { grid-template-columns: repeat(2,1fr); }
-      .dashboard-grid { grid-template-columns: 1fr; }
+      .dashboard-grid, .calc-grid { grid-template-columns: 1fr; }
       .form-layout { grid-template-columns: 1fr; }
       .config-cards, .backup-grid { grid-template-columns: 1fr; }
     }
@@ -1785,6 +1860,9 @@
       <button class="nav-item" data-view="registro">
         <span class="nav-icon">＋</span> Registrar medición
       </button>
+      <button class="nav-item" data-view="calculadora">
+        <span class="nav-icon">🧪</span> Calculadora de cloro
+      </button>
       <button class="nav-item tech-or-admin-only" data-view="historial">
         <span class="nav-icon">▤</span> Historial de registros
       </button>
@@ -1864,7 +1942,10 @@
               Seguimiento de las condiciones ambientales, calidad del agua, vigencia de certificados y cumplimiento de turnos.
             </p>
           </div>
-          <button class="primary-btn" onclick="navigate('registro')">＋ Nuevo registro</button>
+          <div class="heading-actions">
+            <button class="secondary-btn" onclick="navigate('calculadora')">🧪 Calcular dosis cloro</button>
+            <button class="primary-btn" onclick="navigate('registro')">＋ Nuevo registro</button>
+          </div>
         </div>
 
         <div class="welcome-banner">
@@ -2064,6 +2145,7 @@
             <h1>Registrar medición</h1>
             <p class="page-description">El sistema autocompleta el técnico Titular programado para el ambiente y la fecha, aplica corrección metrológica y valida límites.</p>
           </div>
+          <button type="button" class="secondary-btn" onclick="navigate('calculadora')">🧪 Ir a Calculadora de cloro</button>
         </div>
 
         <div class="schedule-assign-banner" id="scheduleAssignBanner"></div>
@@ -2157,7 +2239,10 @@
                   </div>
 
                   <div class="field">
-                    <label for="hypochlorite">Cantidad de hipoclorito (mL)</label>
+                    <label for="hypochlorite">
+                      <span>Cantidad de hipoclorito (mL)</span>
+                      <button type="button" class="action-chip-btn" style="padding:2px 7px;font-size:10px;" onclick="openCalculatorFromForm()">🧪 Calcular dosis</button>
+                    </label>
                     <input type="number" id="hypochlorite" step="0.01" min="0" placeholder="Ej. 1216">
                   </div>
 
@@ -2213,6 +2298,99 @@
             </aside>
           </div>
         </form>
+      </section>
+
+      <!-- CALCULADORA DE DOSIFICACIÓN DE CLORO -->
+      <section class="view" id="view-calculadora">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">Cálculo de dosificación</div>
+            <h1>Calculadora de Dosificación Agua y Cloro</h1>
+            <p class="page-description">
+              Calcula el volumen exacto de hipoclorito (mL) a agregar en cisterna usando la fórmula oficial <strong>C1 × V1 = (C2final − C2inicial) × V2</strong>.
+            </p>
+          </div>
+          <button type="button" class="secondary-btn" onclick="resetChlorineCalculator()">↺ Valores de ejemplo</button>
+        </div>
+
+        <div class="calc-grid">
+          <div class="form-panel">
+            <div class="form-section-title">
+              <span>Variables de entrada</span>
+              <span class="criteria-pill">Balance de masa C1 × V1 = C2 × V2</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="calcC1">
+                  <span>C1: Concentración de hipoclorito (%) *</span>
+                </label>
+                <input type="number" id="calcC1" step="0.01" min="0.01" max="100" value="7.5" required>
+                <small>Concentración comercial del hipoclorito (ej. 7.5 %).</small>
+              </div>
+
+              <div class="field">
+                <label for="calcC2Final">
+                  <span>C2 final: Concentración deseada (mg/L) *</span>
+                </label>
+                <input type="number" id="calcC2Final" step="0.01" min="0" max="20" value="3.2" required>
+                <small>Nota: <b>3.2 mg/L</b> es el valor máximo óptimo deseado.</small>
+              </div>
+
+              <div class="field">
+                <label for="calcC2Initial">
+                  <span>C2 inicial: Concentración actual en agua (mg/L) *</span>
+                  <button type="button" class="action-chip-btn" style="padding:2px 7px;font-size:10px;" onclick="loadLatestChlorineForCalc()">↓ Última lectura</button>
+                </label>
+                <input type="number" id="calcC2Initial" step="0.01" min="0" max="20" value="1.4" required>
+                <small>Medición actual de cloro residual en la cisterna.</small>
+              </div>
+
+              <div class="field">
+                <label for="calcV2">
+                  <span>V2: Volumen de agua en cisterna (L) *</span>
+                </label>
+                <input type="number" id="calcV2" step="1" min="1" value="4000" required>
+                <div class="calc-presets-row">
+                  <button type="button" class="calc-preset-chip" data-vol="6000" onclick="setCisternVolume(6000, this)">💧 Cisterna Micro (6 000 L)</button>
+                  <button type="button" class="calc-preset-chip" data-vol="30000" onclick="setCisternVolume(30000, this)">🌊 Cisterna Macro (30 000 L)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="calc-formula-box">
+              <strong>Fórmula aplicada (Hoja CALCULADORA DOSIS):</strong>
+              <code class="calc-formula-code">V1 (mL) = (((C2final − C2inicial) × V2) / (C1 × 10 000)) × 1 000</code>
+              • <strong>Volumen óptimo Cisterna Micromedición:</strong> 6 000 L<br>
+              • <strong>Volumen óptimo Cisterna Macromedición:</strong> 30 000 L<br>
+              • <strong>Nota técnica:</strong> 3.2 mg/L es el valor máximo óptimo que se desea alcanzar en el agua.
+            </div>
+          </div>
+
+          <div>
+            <div class="calc-result-card">
+              <div class="calc-result-eyebrow">Resultado · Dosis de cloro a agregar</div>
+              <div class="calc-result-value">
+                <span id="calcResultMl">96.00</span>
+                <span class="calc-result-unit">mL</span>
+              </div>
+              <div style="font-size:12px;color:#bae6fd;margin-bottom:14px;" id="calcResultLiters">Equivalente a 0.096 Litros de hipoclorito</div>
+
+              <div class="calc-result-status" id="calcResultSummary">
+                Para elevar <b>4,000 L</b> de agua desde <b>1.40 mg/L</b> hasta <b>3.20 mg/L</b> usando hipoclorito al <b>7.5%</b>, debes dosificar <b>96.00 mL</b>.
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:9px;">
+                <button type="button" class="teal-btn" style="width:100%;padding:12px;" id="applyDoseToFormBtn" onclick="applyCalculatedDoseToRegistro()">
+                  ＋ Usar esta dosis en Registrar medición →
+                </button>
+                <button type="button" class="secondary-btn" style="width:100%;" onclick="copyCalculatedDose()">
+                  📋 Copiar resultado (mL)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- HISTORIAL -->
@@ -2767,7 +2945,7 @@
   };
 
   let appState = {
-    role: 'operario', // 'admin' | 'tecnico' | 'operario'
+    role: 'operario',
     userEmail: '',
     staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
@@ -2796,12 +2974,8 @@
 
   function detectRoleFromEmail(email) {
     const clean = (email || '').toLowerCase().trim();
-    if (clean.includes('admin') || clean.includes('supervisor') || clean.includes('jefe')) {
-      return 'admin';
-    }
-    if (clean.includes('tecnico') || clean.includes('lab')) {
-      return 'tecnico';
-    }
+    if (clean.includes('admin') || clean.includes('supervisor') || clean.includes('jefe')) return 'admin';
+    if (clean.includes('tecnico') || clean.includes('lab')) return 'tecnico';
     return 'operario';
   }
 
@@ -2831,7 +3005,6 @@
     }
     document.getElementById('roleSubText').textContent = email;
 
-    // Mostrar app y ocultar portal
     document.getElementById('authPortal').classList.add('hidden');
     document.getElementById('mainAppContainer').style.display = 'flex';
   }
@@ -2954,7 +3127,7 @@
   }
 
   // =========================================================================
-  // 4. SINCRONIZACIÓN BIDIRECCIONAL CON SUPABASE (SOLO SESIÓN AUTENTICADA)
+  // 4. SINCRONIZACIÓN BIDIRECCIONAL CON SUPABASE
   // =========================================================================
   async function syncFromSupabase(manual = false) {
     if (!supabaseClient) return;
@@ -3076,7 +3249,124 @@
   }
 
   // =========================================================================
-  // 5. LÓGICA DE EVALUACIÓN METROLÓGICA Y CONFORMIDAD
+  // 5. CALCULADORA DE DOSIFICACIÓN DE CLORO (FÓRMULA EXACTA EXCEL)
+  // =========================================================================
+  function calculateChlorineDose() {
+    const c1 = parseFloat(document.getElementById('calcC1').value);
+    const c2Final = parseFloat(document.getElementById('calcC2Final').value);
+    const c2Initial = parseFloat(document.getElementById('calcC2Initial').value);
+    const v2 = parseFloat(document.getElementById('calcV2').value);
+
+    const resMlEl = document.getElementById('calcResultMl');
+    const resLitersEl = document.getElementById('calcResultLiters');
+    const summaryEl = document.getElementById('calcResultSummary');
+    const applyBtn = document.getElementById('applyDoseToFormBtn');
+
+    if (isNaN(c1) || c1 <= 0 || isNaN(c2Final) || isNaN(c2Initial) || isNaN(v2) || v2 <= 0) {
+      resMlEl.textContent = '--';
+      resLitersEl.textContent = 'Completa todos los campos numéricos válidos';
+      summaryEl.innerHTML = 'Ingresa <b>C1 (%)</b>, <b>C2 inicial (mg/L)</b>, <b>C2 final (mg/L)</b> y el volumen de la cisterna <b>V2 (L)</b>.';
+      applyBtn.disabled = true;
+      return 0;
+    }
+
+    // Fórmula del Excel: V1 = (((C2final - C2inicial) * V2) / (C1 * 10000)) * 1000
+    const rawV1 = (((c2Final - c2Initial) * v2) / (c1 * 10000)) * 1000;
+
+    if (rawV1 <= 0) {
+      resMlEl.textContent = '0.00';
+      resLitersEl.textContent = 'No se requiere agregar hipoclorito';
+      summaryEl.innerHTML = `✅ La concentración actual (<b>${c2Initial.toFixed(2)} mg/L</b>) ya es igual o superior al valor óptimo deseado (<b>${c2Final.toFixed(2)} mg/L</b>).`;
+      applyBtn.disabled = false;
+      return 0;
+    }
+
+    const v1Rounded = Number(rawV1.toFixed(2));
+    resMlEl.textContent = v1Rounded.toFixed(2);
+    resLitersEl.textContent = `Equivalente a ${(v1Rounded / 1000).toFixed(3)} Litros de hipoclorito`;
+    summaryEl.innerHTML = `Para elevar <b>${v2.toLocaleString('es-PE')} L</b> de agua desde <b>${c2Initial.toFixed(2)} mg/L</b> hasta <b>${c2Final.toFixed(2)} mg/L</b> usando hipoclorito al <b>${c1}%</b>, debes dosificar <b>${v1Rounded.toFixed(2)} mL</b>.`;
+    applyBtn.disabled = false;
+    return v1Rounded;
+  }
+
+  function setCisternVolume(vol, btnEl) {
+    document.getElementById('calcV2').value = vol;
+    document.querySelectorAll('.calc-preset-chip').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    calculateChlorineDose();
+  }
+
+  function resetChlorineCalculator() {
+    document.getElementById('calcC1').value = '7.5';
+    document.getElementById('calcC2Final').value = '3.2';
+    document.getElementById('calcC2Initial').value = '1.4';
+    document.getElementById('calcV2').value = '4000';
+    document.querySelectorAll('.calc-preset-chip').forEach(b => b.classList.remove('active'));
+    calculateChlorineDose();
+  }
+
+  function loadLatestChlorineForCalc() {
+    const latestWithChl = appState.records.find(r => r.chlorine !== null && r.chlorine !== '' && !isNaN(Number(r.chlorine)));
+    if (!latestWithChl) {
+      showToast('⚠️ Aún no hay mediciones previas de cloro registradas.');
+      return;
+    }
+    document.getElementById('calcC2Initial').value = Number(latestWithChl.chlorine).toFixed(2);
+    if (latestWithChl.environment === 'Micromedición') {
+      setCisternVolume(6000, document.querySelector('.calc-preset-chip[data-vol="6000"]'));
+    } else if (latestWithChl.environment === 'Macromedición') {
+      setCisternVolume(30000, document.querySelector('.calc-preset-chip[data-vol="30000"]'));
+    } else {
+      calculateChlorineDose();
+    }
+    showToast(`📥 Cargada última lectura de ${latestWithChl.environment}: ${Number(latestWithChl.chlorine).toFixed(2)} mg/L`);
+  }
+
+  function openCalculatorFromForm() {
+    const currentChl = parseFloat(document.getElementById('chlorine').value);
+    const currentEnv = document.getElementById('environment').value;
+    navigate('calculadora');
+    if (!isNaN(currentChl)) {
+      document.getElementById('calcC2Initial').value = currentChl.toFixed(2);
+    }
+    if (currentEnv === 'Micromedición') {
+      setCisternVolume(6000, document.querySelector('.calc-preset-chip[data-vol="6000"]'));
+    } else if (currentEnv === 'Macromedición') {
+      setCisternVolume(30000, document.querySelector('.calc-preset-chip[data-vol="30000"]'));
+    } else {
+      calculateChlorineDose();
+    }
+  }
+
+  function applyCalculatedDoseToRegistro() {
+    const doseMl = calculateChlorineDose();
+    const c2Init = document.getElementById('calcC2Initial').value;
+    const v2 = Number(document.getElementById('calcV2').value);
+
+    navigate('registro');
+    if (!document.getElementById('environment').value) {
+      if (v2 === 6000) document.getElementById('environment').value = 'Micromedición';
+      else if (v2 === 30000) document.getElementById('environment').value = 'Macromedición';
+      onEnvironmentOrDateChange();
+    }
+    if (!document.getElementById('chlorine').value && c2Init !== '') {
+      document.getElementById('chlorine').value = c2Init;
+    }
+    document.getElementById('hypochlorite').value = doseMl.toFixed(2);
+    evaluateLiveInputs();
+    showToast(`✅ Dosis de ${doseMl.toFixed(2)} mL aplicada al formulario de registro.`);
+  }
+
+  function copyCalculatedDose() {
+    const val = document.getElementById('calcResultMl').textContent;
+    if (val && val !== '--' && navigator.clipboard) {
+      navigator.clipboard.writeText(val);
+      showToast(`📋 Copiado: ${val} mL`);
+    }
+  }
+
+  // =========================================================================
+  // 6. LÓGICA DE EVALUACIÓN METROLÓGICA Y CONFORMIDAD
   // =========================================================================
   function evaluateRecord(rec) {
     const envCfg = appState.config.environments[rec.environment];
@@ -3146,14 +3436,14 @@
   }
 
   // =========================================================================
-  // 6. NAVEGACIÓN Y RELOJ
+  // 7. NAVEGACIÓN Y RELOJ
   // =========================================================================
   function navigate(viewId) {
     if (appState.role !== 'admin' && viewId === 'configuracion') {
       showToast('🔒 Solo el Administrador puede acceder a Configuración.');
       return;
     }
-    if (appState.role === 'operario' && !['dashboard', 'registro'].includes(viewId)) {
+    if (appState.role === 'operario' && !['dashboard', 'registro', 'calculadora'].includes(viewId)) {
       showToast('🔒 Acceso restringido para perfil Operario.');
       return;
     }
@@ -3169,6 +3459,7 @@
     const titles = {
       dashboard: 'Dashboard',
       registro: 'Registrar medición',
+      calculadora: 'Calculadora de cloro',
       historial: 'Historial de registros',
       ambientes: 'Ambientes del OI',
       instrumentos: 'Instrumentos',
@@ -3181,6 +3472,7 @@
 
     if (viewId === 'dashboard') renderDashboard();
     if (viewId === 'registro') onEnvironmentOrDateChange();
+    if (viewId === 'calculadora') calculateChlorineDose();
     if (viewId === 'historial') renderHistoryTable();
     if (viewId === 'ambientes') renderEnvironmentsView();
     if (viewId === 'instrumentos') renderInstrumentsTable();
@@ -3198,7 +3490,7 @@
   }
 
   // =========================================================================
-  // 7. DASHBOARD Y ALARMAS DE CERTIFICADOS
+  // 8. DASHBOARD Y ALARMAS DE CERTIFICADOS
   // =========================================================================
   function dismissAmberWarningForToday() {
     localStorage.setItem(AMBER_DISMISS_KEY, getTodayISO());
@@ -3478,7 +3770,7 @@
   }
 
   // =========================================================================
-  // 8. FORMULARIO DE REGISTRO Y GUARDADO EN SUPABASE
+  // 9. FORMULARIO DE REGISTRO Y GUARDADO EN SUPABASE
   // =========================================================================
   function quickRegisterEnv(env) {
     navigate('registro');
@@ -3786,7 +4078,7 @@
   });
 
   // =========================================================================
-  // 9. HISTORIAL, DETALLE Y ACCIONES CORRECTIVAS (ADMINISTRADOR)
+  // 10. HISTORIAL, DETALLE Y ACCIONES CORRECTIVAS (ADMINISTRADOR)
   // =========================================================================
   function getFilteredHistory() {
     const q = document.getElementById('searchHistory').value.toLowerCase().trim();
@@ -3897,897 +4189,4 @@
         <div class="detail-group-title">Condiciones Ambientales</div>
         <div class="detail-grid">
           <div class="detail-item"><span class="detail-label">Instrumento / Certificado</span><span class="detail-value">${rec.instrument || 'N/A'} / ${rec.certificate || 'N/A'}</span></div>
-          <div class="detail-item"><span class="detail-label">Responsable</span><span class="detail-value">${rec.environmental_responsible}</span></div>
-          <div class="detail-item"><span class="detail-label">Temperatura Leída / Corregida</span><span class="detail-value">${hasTemp ? `${Number(rec.temperature).toFixed(1)} °C → <b>${Number(rec.corrected_temperature ?? rec.temperature).toFixed(1)} °C</b>` : 'N/A (Desactivada)'}</span></div>
-          <div class="detail-item"><span class="detail-label">Humedad Relativa</span><span class="detail-value">${hasHum ? Number(rec.humidity).toFixed(1) + ' %' : 'N/A (Desactivada)'}</span></div>
-          <div class="detail-item full"><span class="detail-label">Observación Ambiental</span><span class="detail-value">${rec.environmental_observation || 'Sin observaciones'}</span></div>
-        </div>
-      </div>
-
-      ${rec.environment !== 'Almacén' ? `
-        <div>
-          <div class="detail-group-title">Calidad del Agua</div>
-          <div class="detail-grid">
-            <div class="detail-item"><span class="detail-label">Cloro Residual</span><span class="detail-value">${rec.chlorine !== null ? Number(rec.chlorine).toFixed(2) + ' mg/L' : 'N/A'}</span></div>
-            <div class="detail-item"><span class="detail-label">Hipoclorito Dosificado</span><span class="detail-value">${rec.hypochlorite !== null ? rec.hypochlorite + ' mL' : '0 mL'}</span></div>
-            <div class="detail-item"><span class="detail-label">Lote DPD / Banco</span><span class="detail-value">${rec.dpd_lot || '--'} / ${rec.test_bench || '--'}</span></div>
-            <div class="detail-item"><span class="detail-label">Inst. Agua / Responsable</span><span class="detail-value">${rec.water_instrument || '--'} / ${rec.water_responsible || '--'}</span></div>
-            <div class="detail-item full"><span class="detail-label">Observación Calidad del Agua</span><span class="detail-value">${rec.water_observation || 'Sin observaciones'}</span></div>
-          </div>
-        </div>
-      ` : ''}
-    `;
-
-    document.getElementById('modalFooter').innerHTML = `
-      <div>
-        ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteRecord(${rec.id})">Eliminar registro</button>` : ''}
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="secondary-btn" onclick="closeDetailModal()">Cerrar</button>
-      </div>
-    `;
-
-    document.getElementById('detailModal').classList.add('open');
-  }
-
-  function closeDetailModal() {
-    document.getElementById('detailModal').classList.remove('open');
-  }
-
-  async function saveCapaClosure(id) {
-    const rec = appState.records.find(r => r.id === id);
-    if (!rec) return;
-    const action = document.getElementById('capaActionInput').value.trim();
-    const closedBy = document.getElementById('capaClosedByInput').value.trim() || 'Administrador OI';
-    if (!action) {
-      showToast('⚠️ Describe la acción correctiva antes de cerrar.');
-      return;
-    }
-
-    rec.capa = { closed: true, action, closedBy, closedDate: getTodayISO() };
-
-    if (supabaseClient) {
-      const { error } = await supabaseClient.from('mediciones').update({ capa: rec.capa }).eq('id', id);
-      if (error) { showToast('⚠️ Error actualizando en Supabase.'); return; }
-    }
-
-    saveLocalCache();
-    showToast('✅ Acción correctiva cerrada.');
-    openDetailModal(id);
-    renderHistoryTable();
-    renderDashboard();
-  }
-
-  async function deleteRecord(id) {
-    if (!confirm('¿Estás seguro de eliminar este registro permanentemente de Supabase?')) return;
-
-    if (supabaseClient) {
-      const { error } = await supabaseClient.from('mediciones').delete().eq('id', id);
-      if (error) { showToast('⚠️ Error al eliminar en Supabase.'); return; }
-    }
-
-    appState.records = appState.records.filter(r => r.id !== id);
-    saveLocalCache();
-    closeDetailModal();
-    renderHistoryTable();
-    renderDashboard();
-    showToast('🗑️ Registro eliminado.');
-  }
-
-  // =========================================================================
-  // 10. AMBIENTES E INSTRUMENTOS METROLÓGICOS
-  // =========================================================================
-  function renderEnvironmentsView() {
-    const grid = document.getElementById('environmentsCardsGrid');
-    const envs = Object.keys(appState.config.environments);
-    grid.innerHTML = envs.map(env => {
-      const cfg = appState.config.environments[env];
-      const hasEnv = cfg.hasEnv !== false;
-      return `
-        <div class="env-card">
-          <div class="env-card-top">
-            <div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div>
-            <div>
-              <h3>${env}</h3>
-              <p>${hasEnv ? `Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b>` : 'Instrumento ambiental desactivado (Solo agua)'}</p>
-            </div>
-          </div>
-          <div class="env-detail">
-            ${hasEnv
-              ? `• Rango de Temperatura: <strong>${cfg.tempMin} °C a ${cfg.tempMax} °C</strong> (Corrección: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>• Rango de Humedad Relativa: <strong>${cfg.humMin} % a ${cfg.humMax} %</strong><br>`
-              : `• Temperatura y Humedad: <strong>Desactivadas por el Administrador</strong><br>`}
-            • Cloro Residual Libre: <strong>${cfg.hasWater ? `${cfg.chlorineMin} mg/L a ${cfg.chlorineMax} mg/L` : 'No aplica en esta área'}</strong>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function toggleInstrumentRowUI(checkbox) {
-    const tr = checkbox.closest('tr');
-    const active = checkbox.checked;
-    const isAdmin = appState.role === 'admin';
-
-    tr.classList.toggle('inst-row-disabled', !active);
-    const statusText = tr.querySelector('.inst-toggle-label');
-    if (statusText) statusText.textContent = active ? 'Activo' : 'Inactivo';
-
-    tr.querySelectorAll('.inst-code, .inst-cert, .inst-last, .inst-next, .inst-corr').forEach(inp => {
-      inp.disabled = !isAdmin || !active;
-    });
-
-    const certCell = tr.querySelector('.inst-cert-status-cell');
-    if (certCell) {
-      if (!active) {
-        certCell.innerHTML = '<span class="badge badge-neutral">No aplica (Inactivo)</span>';
-      } else {
-        const nextVal = tr.querySelector('.inst-next').value;
-        const st = getCertificateStatus(nextVal);
-        certCell.innerHTML = st.status === 'expired'
-          ? `<span class="badge badge-fail">${st.label}</span>`
-          : (st.status === 'warning' ? `<span class="badge badge-warn">${st.label}</span>` : `<span class="badge badge-ok">${st.label}</span>`);
-      }
-    }
-  }
-
-  function renderInstrumentsTable() {
-    const tbody = document.getElementById('instrumentsTableBody');
-    const isAdmin = appState.role === 'admin';
-    const envs = Object.keys(appState.config.environments);
-
-    tbody.innerHTML = envs.map(env => {
-      const cfg = appState.config.environments[env];
-      const active = cfg.hasEnv !== false;
-      const st = getCertificateStatus(cfg.nextCalDate);
-
-      const badge = !active
-        ? `<span class="badge badge-neutral">No aplica (Inactivo)</span>`
-        : (st.status === 'expired'
-          ? `<span class="badge badge-fail">${st.label}</span>`
-          : (st.status === 'warning' ? `<span class="badge badge-warn">${st.label}</span>` : `<span class="badge badge-ok">${st.label}</span>`));
-
-      const disabledAttr = (!isAdmin || !active) ? 'disabled' : '';
-
-      return `
-        <tr data-inst-env="${env}" class="${!active ? 'inst-row-disabled' : ''}">
-          <td class="table-strong">${env}</td>
-          <td>
-            <label class="toggle-switch-wrap">
-              <span class="toggle-switch">
-                <input type="checkbox" class="inst-active-toggle" ${active ? 'checked' : ''} ${isAdmin ? '' : 'disabled'} onchange="toggleInstrumentRowUI(this)">
-                <span class="toggle-slider"></span>
-              </span>
-              <span class="toggle-status-text inst-toggle-label">${active ? 'Activo' : 'Inactivo'}</span>
-            </label>
-          </td>
-          <td><input type="text" class="inst-code" value="${cfg.envInstrument || ''}" ${disabledAttr}></td>
-          <td><input type="text" class="inst-cert" value="${cfg.certificate || ''}" ${disabledAttr}></td>
-          <td><input type="date" class="inst-last" value="${cfg.lastCalDate || ''}" ${disabledAttr}></td>
-          <td><input type="date" class="inst-next" value="${cfg.nextCalDate || ''}" ${disabledAttr}></td>
-          <td class="inst-cert-status-cell">${badge}</td>
-          <td><input type="number" step="0.1" class="inst-corr" value="${cfg.tempCorrection ?? 0}" ${disabledAttr}></td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  document.getElementById('instrumentsConfigForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (appState.role !== 'admin') return;
-
-    document.querySelectorAll('#instrumentsTableBody tr').forEach(tr => {
-      const env = tr.dataset.instEnv;
-      const cfg = appState.config.environments[env];
-      const toggleEl = tr.querySelector('.inst-active-toggle');
-      if (toggleEl) cfg.hasEnv = toggleEl.checked;
-      cfg.envInstrument = tr.querySelector('.inst-code').value.trim();
-      cfg.certificate = tr.querySelector('.inst-cert').value.trim();
-      cfg.lastCalDate = tr.querySelector('.inst-last').value;
-      cfg.nextCalDate = tr.querySelector('.inst-next').value;
-      cfg.tempCorrection = parseFloat(tr.querySelector('.inst-corr').value) || 0;
-    });
-
-    await saveConfigToSupabase();
-    renderInstrumentsTable();
-    renderConfigForm();
-    renderEnvironmentsView();
-    renderDashboard();
-    showToast('✅ Configuración de instrumentos guardada en Supabase.');
-  });
-
-  // =========================================================================
-  // 11. PROGRAMACIÓN DE ALMACÉN Y CALENDARIO MENSUAL DE CLORO
-  // =========================================================================
-  function getMonthWeeks(year, month) {
-    const weeks = [];
-    const firstDay = new Date(year, month, 1);
-    const start = new Date(firstDay);
-    start.setDate(firstDay.getDate() - firstDay.getDay());
-
-    let cursor = new Date(start);
-    while (cursor.getFullYear() < year || (cursor.getFullYear() === year && cursor.getMonth() <= month)) {
-      const days = [];
-      let workdaysInMonth = 0;
-      for (let i = 0; i < 7; i++) {
-        const y = cursor.getFullYear();
-        const m = String(cursor.getMonth() + 1).padStart(2, '0');
-        const d = String(cursor.getDate()).padStart(2, '0');
-        const iso = `${y}-${m}-${d}`;
-        const inMonth = cursor.getMonth() === month;
-        const wd = isWorkday(iso);
-        if (inMonth && wd) workdaysInMonth++;
-        days.push({ iso, dayNum: cursor.getDate(), dayOfWeek: i, inMonth, isWorkday: wd });
-        cursor.setDate(cursor.getDate() + 1);
-      }
-      weeks.push({ anchor: days[0].iso, days, workdaysInMonth });
-    }
-    return weeks;
-  }
-
-  function renderProgramacionView() {
-    const isAdmin = appState.role === 'admin';
-    const todayISO = getTodayISO();
-
-    const st = appState.config.storageSchedule || DEFAULT_CONFIG.storageSchedule;
-    document.getElementById('storageTitularInput').value = st.titular || 'Sandro Calero';
-    document.getElementById('storageSuplenteInput').value = st.suplente || 'Inés Apaza';
-    document.getElementById('storageTimeInput').value = st.time || '08:15';
-
-    document.getElementById('storageTitularInput').disabled = !isAdmin;
-    document.getElementById('storageSuplenteInput').disabled = !isAdmin;
-    document.getElementById('storageTimeInput').disabled = !isAdmin;
-
-    const storageDoneToday = appState.records.some(r => r.date === todayISO && r.environment === 'Almacén');
-    const stBadge = document.getElementById('storageTodayStatusBadge');
-    if (storageDoneToday) {
-      stBadge.className = 'badge badge-ok';
-      stBadge.textContent = '✓ Almacén registrado hoy';
-    } else if (isWorkday(todayISO)) {
-      stBadge.className = 'badge badge-warn';
-      stBadge.textContent = '⏳ Pendiente registro hoy';
-    } else {
-      stBadge.className = 'badge badge-neutral';
-      stBadge.textContent = 'Día no laborable';
-    }
-
-    const month = parseInt(document.getElementById('calMonthSelect').value, 10);
-    const year = parseInt(document.getElementById('calYearInput').value, 10) || new Date().getFullYear();
-
-    document.getElementById('excelCalMainTitle').textContent = `PROGRAMACIÓN DE MEDICIÓN DE CLORO RESIDUAL ${year}`;
-    document.getElementById('excelCalMonthLabel').textContent = MONTHS_ES[month];
-    document.getElementById('equityYearLabel').textContent = year;
-
-    const weeks = getMonthWeeks(year, month);
-    const staffNames = appState.staff.map(s => s.nombre);
-    const tbody = document.getElementById('excelCalendarBody');
-
-    tbody.innerHTML = weeks.map(wk => {
-      const duty = getDutyForDateAndEnv(wk.anchor, 'Micromedición');
-      const cellsHtml = wk.days.map(d => {
-        if (!d.inMonth) {
-          return `<td><div class="cal-day-num weekend" style="opacity:.45;">${d.dayNum}</div><div class="cal-day-body off-day"></div></td>`;
-        }
-        const isHoliday = appState.config.holidays.includes(d.iso);
-        const isWeekend = d.dayOfWeek === 0 || d.dayOfWeek === 6;
-        const headerClass = isWeekend ? 'weekend' : (isHoliday ? 'holiday' : 'workday');
-        const clickAttr = (!isWeekend && isAdmin) ? `onclick="toggleHoliday('${d.iso}')"` : '';
-        const todayClass = d.iso === todayISO ? 'today-cell' : '';
-
-        return `
-          <td>
-            <div class="cal-day-num ${headerClass}" ${clickAttr}>${d.dayNum}</div>
-            <div class="cal-day-body ${d.isWorkday ? '' : 'off-day'} ${todayClass}">
-              ${d.isWorkday ? 'Micro, Macro y Tanque elevado' : (isHoliday ? 'FERIADO' : '')}
-            </div>
-          </td>
-        `;
-      }).join('');
-
-      const optionsTit = staffNames.map(n => `<option value="${n}" ${n === duty.titular ? 'selected' : ''}>${n}</option>`).join('');
-      const optionsSup = staffNames.map(n => `<option value="${n}" ${n === duty.suplente ? 'selected' : ''}>${n}</option>`).join('');
-
-      return `
-        <tr>
-          ${cellsHtml}
-          <td class="cal-meta-cell">${duty.hora}</td>
-          <td class="cal-meta-cell">
-            <select onchange="onManualWeekAssign('${wk.anchor}', ${year}, ${month + 1}, 'titular', this.value)" ${isAdmin ? '' : 'disabled'}>
-              ${optionsTit}
-            </select>
-          </td>
-          <td class="cal-meta-cell">
-            <select onchange="onManualWeekAssign('${wk.anchor}', ${year}, ${month + 1}, 'suplente', this.value)" ${isAdmin ? '' : 'disabled'}>
-              ${optionsSup}
-            </select>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
-    renderAnnualEquity(year);
-  }
-
-  async function toggleHoliday(isoStr) {
-    if (appState.role !== 'admin') return;
-    const idx = appState.config.holidays.indexOf(isoStr);
-    if (idx >= 0) {
-      appState.config.holidays.splice(idx, 1);
-      showToast(`Día ${formatDateDisplay(isoStr)} restaurado como laborable.`);
-    } else {
-      appState.config.holidays.push(isoStr);
-      showToast(`Día ${formatDateDisplay(isoStr)} marcado como feriado.`);
-    }
-    await saveConfigToSupabase();
-    renderProgramacionView();
-    renderDashboard();
-  }
-
-  async function onManualWeekAssign(anchor, year, monthNum, field, newValue) {
-    if (appState.role !== 'admin') return;
-    const current = getDutyForDateAndEnv(anchor, 'Micromedición');
-    const timeVal = document.getElementById('calTimeInput').value || current.hora || '08:15';
-
-    const row = {
-      semana_anchor: anchor,
-      anio: year,
-      mes: monthNum,
-      hora_programada: timeVal,
-      titular: field === 'titular' ? newValue : current.titular,
-      suplente: field === 'suplente' ? newValue : current.suplente
-    };
-
-    await upsertScheduleRowToSupabase(row);
-    renderAnnualEquity(year);
-    renderDashboard();
-    showToast('✅ Turno semanal actualizado.');
-  }
-
-  function shuffleArray(arr) {
-    const copy = [...arr];
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  }
-
-  document.getElementById('randomizeCalendarBtn').addEventListener('click', async () => {
-    if (appState.role !== 'admin') return;
-    const month = parseInt(document.getElementById('calMonthSelect').value, 10);
-    const year = parseInt(document.getElementById('calYearInput').value, 10);
-    const timeVal = document.getElementById('calTimeInput').value || '08:15';
-    const names = appState.staff.map(s => s.nombre);
-    if (names.length < 2) return;
-
-    const weeks = getMonthWeeks(year, month);
-    let bag = shuffleArray(names);
-    const rows = [];
-
-    weeks.forEach(wk => {
-      if (!bag.length) bag = shuffleArray(names);
-      const titular = bag.pop();
-      const candidates = names.filter(n => n !== titular);
-      const suplente = candidates[Math.floor(Math.random() * candidates.length)];
-      rows.push({ semana_anchor: wk.anchor, anio: year, mes: month + 1, hora_programada: timeVal, titular, suplente });
-    });
-
-    await upsertBulkSchedulesToSupabase(rows);
-    renderProgramacionView();
-    renderDashboard();
-    showToast(`🎲 Turnos de ${MONTHS_ES[month]} ${year} sorteados.`);
-  });
-
-  document.getElementById('randomizeFullYearBtn').addEventListener('click', async () => {
-    if (appState.role !== 'admin') return;
-    const year = parseInt(document.getElementById('calYearInput').value, 10);
-    const timeVal = document.getElementById('calTimeInput').value || '08:15';
-    const names = appState.staff.map(s => s.nombre);
-    if (names.length < 2) return;
-
-    const uniqueAnchors = new Map();
-    for (let m = 0; m < 12; m++) {
-      getMonthWeeks(year, m).forEach(wk => {
-        if (!uniqueAnchors.has(wk.anchor)) uniqueAnchors.set(wk.anchor, { anchor: wk.anchor, mes: m + 1 });
-      });
-    }
-
-    const sortedAnchors = Array.from(uniqueAnchors.values()).sort((a, b) => a.anchor.localeCompare(b.anchor));
-    let bag = [];
-    let lastTitular = '';
-    const rows = [];
-
-    sortedAnchors.forEach(item => {
-      if (!bag.length) {
-        bag = shuffleArray(names);
-        if (bag[bag.length - 1] === lastTitular && bag.length > 1) {
-          [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
-        }
-      }
-      const titular = bag.pop();
-      lastTitular = titular;
-      const candidates = names.filter(n => n !== titular);
-      const suplente = candidates[Math.floor(Math.random() * candidates.length)];
-      rows.push({ semana_anchor: item.anchor, anio: year, mes: item.mes, hora_programada: timeVal, titular, suplente });
-    });
-
-    await upsertBulkSchedulesToSupabase(rows);
-    renderProgramacionView();
-    renderDashboard();
-    showToast(`📅 Año completo ${year} sorteado equitativamente.`);
-  });
-
-  function renderAnnualEquity(year) {
-    const counts = {};
-    appState.staff.forEach(s => { counts[s.nombre] = { tit: 0, sup: 0 }; });
-
-    const seen = new Set();
-    for (let m = 0; m < 12; m++) {
-      getMonthWeeks(year, m).forEach(wk => {
-        if (seen.has(wk.anchor)) return;
-        seen.add(wk.anchor);
-        const duty = getDutyForDateAndEnv(wk.anchor, 'Micromedición');
-        if (counts[duty.titular]) counts[duty.titular].tit++;
-        if (counts[duty.suplente]) counts[duty.suplente].sup++;
-      });
-    }
-
-    document.getElementById('equityTotalWeeksTag').textContent = `${seen.size} semanas anuales`;
-    document.getElementById('annualEquityGrid').innerHTML = Object.keys(counts).map(name => `
-      <div class="equity-card">
-        <div class="equity-name" title="${name}">${name}</div>
-        <div class="equity-counts">
-          <span>Titular: <b>${counts[name].tit}</b> sem.</span>
-          <span>Suplente: <b>${counts[name].sup}</b> sem.</span>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  document.getElementById('storageScheduleForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (appState.role !== 'admin') return;
-    appState.config.storageSchedule = {
-      titular: document.getElementById('storageTitularInput').value.trim(),
-      suplente: document.getElementById('storageSuplenteInput').value.trim(),
-      time: document.getElementById('storageTimeInput').value || '08:15'
-    };
-    await saveConfigToSupabase();
-    renderProgramacionView();
-    renderDashboard();
-    showToast('✅ Asignación fija de Almacén guardada.');
-  });
-
-  // =========================================================================
-  // 12. REPORTES GCFO120 Y EXPORTACIONES
-  // =========================================================================
-  function getFilteredReports() {
-    const env = document.getElementById('repEnvFilter').value;
-    const from = document.getElementById('repDateFrom').value;
-    const to = document.getElementById('repDateTo').value;
-    const resp = document.getElementById('repRespFilter').value.toLowerCase().trim();
-
-    return appState.records.filter(r => {
-      if (env && r.environment !== env) return false;
-      if (from && r.date < from) return false;
-      if (to && r.date > to) return false;
-      if (resp && !r.environmental_responsible.toLowerCase().includes(resp)) return false;
-      return true;
-    });
-  }
-
-  function renderReportsView() {
-    const list = getFilteredReports();
-    document.getElementById('printEnvLabel').textContent = document.getElementById('repEnvFilter').value || 'Todos los ambientes';
-    const from = document.getElementById('repDateFrom').value;
-    const to = document.getElementById('repDateTo').value;
-    document.getElementById('printPeriodLabel').textContent = (from || to) ? `${from || 'Inicio'} al ${to || 'Hoy'}` : 'Histórico completo';
-
-    let okCount = 0;
-    let tempSum = 0, tempCount = 0;
-    let chlSum = 0, chlCount = 0;
-
-    list.forEach(r => {
-      if (evaluateRecord(r).compliant) okCount++;
-      if (r.temperature !== null && r.temperature !== '' && r.temperature !== undefined) {
-        const t = Number(r.corrected_temperature ?? r.temperature);
-        if (!isNaN(t)) { tempSum += t; tempCount++; }
-      }
-      if (r.chlorine !== null && r.chlorine !== '') { chlSum += Number(r.chlorine); chlCount++; }
-    });
-
-    const pctOk = list.length ? Math.round((okCount / list.length) * 100) : 100;
-    document.getElementById('reportStatsGrid').innerHTML = `
-      <div class="stat-box"><div class="stat-box-label">Total Mediciones</div><div class="stat-box-main">${list.length}</div><div class="stat-box-sub">Registros en período</div></div>
-      <div class="stat-box"><div class="stat-box-label">Conformidad</div><div class="stat-box-main">${pctOk}%</div><div class="stat-box-sub">${okCount} conformes / ${list.length - okCount} NC</div></div>
-      <div class="stat-box"><div class="stat-box-label">Temp. Promedio</div><div class="stat-box-main">${tempCount ? (tempSum / tempCount).toFixed(1) + ' °C' : '--'}</div><div class="stat-box-sub">Valores corregidos</div></div>
-      <div class="stat-box"><div class="stat-box-label">Cloro Promedio</div><div class="stat-box-main">${chlCount ? (chlSum / chlCount).toFixed(2) + ' mg/L' : '--'}</div><div class="stat-box-sub">Áreas con agua</div></div>
-    `;
-
-    const tbody = document.getElementById('reportTableBody');
-    if (!list.length) {
-      tbody.innerHTML = `<tr><td colspan="12" class="empty-state">No hay registros para el reporte con los filtros actuales.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = list.map(r => {
-      const ev = evaluateRecord(r);
-      const hasTemp = r.temperature !== null && r.temperature !== '' && r.temperature !== undefined;
-      const corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN;
-      const hasHum = r.humidity !== null && r.humidity !== '' && r.humidity !== undefined;
-      const obs = [r.environmental_observation, r.water_observation, r.capa?.action ? `CAPA: ${r.capa.action}` : ''].filter(Boolean).join(' | ');
-      return `
-        <tr>
-          <td>${formatDateDisplay(r.date)}</td>
-          <td>${r.time}</td>
-          <td>${r.environment}</td>
-          <td>${r.instrument || ''} / ${r.certificate || ''}</td>
-          <td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td>
-          <td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td>
-          <td>${r.chlorine !== null && r.chlorine !== '' ? Number(r.chlorine).toFixed(2) : 'N/A'}</td>
-          <td>${r.hypochlorite !== null && r.hypochlorite !== '' ? r.hypochlorite : '-'}</td>
-          <td>${r.dpd_lot || '-'}</td>
-          <td>${ev.compliant ? 'CONFORME' : 'NO CONFORME'}</td>
-          <td>${r.environmental_responsible}</td>
-          <td>${obs || '-'}</td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  function downloadFile(filename, content, mime) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function recordsToCSV(list) {
-    const headers = ['Fecha','Hora','Ambiente','Inst_Amb','Certificado','Temp_Leida','Correccion','Temp_Corregida','Humedad','Cloro_mgL','Hipoclorito_mL','Lote_DPD','Banco','Estado','Responsable_Amb','Obs_Amb','Obs_Agua'];
-    const rows = list.map(r => {
-      const ev = evaluateRecord(r);
-      return [
-        r.date, r.time, r.environment, r.instrument || '', r.certificate || '',
-        r.temperature ?? '', r.temp_correction_applied || 0, r.corrected_temperature ?? r.temperature ?? '',
-        r.humidity ?? '', r.chlorine ?? '', r.hypochlorite ?? '', r.dpd_lot || '', r.test_bench || '',
-        ev.compliant ? 'CONFORME' : 'NO CONFORME', r.environmental_responsible,
-        (r.environmental_observation || '').replace(/[\r\n;]+/g, ' '),
-        (r.water_observation || '').replace(/[\r\n;]+/g, ' ')
-      ].join(';');
-    });
-    return '\uFEFF' + [headers.join(';'), ...rows].join('\n');
-  }
-
-  function exportCSV() { downloadFile(`Historial_GCFO120_${getTodayISO()}.csv`, recordsToCSV(getFilteredHistory()), 'text/csv;charset=utf-8;'); }
-  function exportReportCSV() { downloadFile(`Reporte_GCFO120_${getTodayISO()}.csv`, recordsToCSV(getFilteredReports()), 'text/csv;charset=utf-8;'); }
-  function exportCalendarCSV() {
-    const month = parseInt(document.getElementById('calMonthSelect').value, 10);
-    const year = parseInt(document.getElementById('calYearInput').value, 10);
-    const weeks = getMonthWeeks(year, month);
-    const lines = ['Semana_Inicio;Hora;Titular;Suplente;Dias_Habiles'];
-    weeks.forEach(wk => {
-      const duty = getDutyForDateAndEnv(wk.anchor, 'Micromedición');
-      const hDays = wk.days.filter(d => d.inMonth && d.isWorkday).map(d => d.dayNum).join(', ');
-      lines.push(`${wk.anchor};${duty.hora};${duty.titular};${duty.suplente};"${hDays}"`);
-    });
-    downloadFile(`Programacion_Cloro_${MONTHS_ES[month]}_${year}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
-  }
-
-  // =========================================================================
-  // 13. CONFIGURACIÓN (EXCLUSIVA ADMINISTRADOR), PERSONAL Y RESPALDO JSON
-  // =========================================================================
-  function renderStaffDatalistAndChips() {
-    const datalist = document.getElementById('staffDatalist');
-    datalist.innerHTML = appState.staff.map(s => `<option value="${s.nombre}"></option>`).join('');
-
-    const container = document.getElementById('staffChipsContainer');
-    const isAdmin = appState.role === 'admin';
-    container.innerHTML = appState.staff.map(s => `
-      <span class="staff-chip">
-        <span>${s.nombre}</span>
-        ${s.correo_outlook ? `<small>(${s.correo_outlook})</small>` : '<small>(sin correo)</small>'}
-        ${isAdmin ? `<button type="button" onclick="removeStaffMember('${s.nombre.replace(/'/g, "\\'")}')" title="Eliminar técnico">✕</button>` : ''}
-      </span>
-    `).join('');
-  }
-
-  document.getElementById('addStaffBtn').addEventListener('click', async () => {
-    if (appState.role !== 'admin') return;
-    const name = document.getElementById('newStaffInput').value.trim();
-    const email = document.getElementById('newStaffEmailInput').value.trim();
-    if (!name) { showToast('⚠️ Escribe el nombre completo del técnico.'); return; }
-
-    if (supabaseClient) {
-      const { data, error } = await supabaseClient
-        .from('personal')
-        .upsert({ nombre: name, correo_outlook: email, activo: true }, { onConflict: 'nombre' })
-        .select();
-      if (error) { showToast('⚠️ Error guardando técnico en Supabase.'); return; }
-      if (data && data[0]) {
-        const idx = appState.staff.findIndex(s => s.nombre.toLowerCase() === name.toLowerCase());
-        if (idx >= 0) appState.staff[idx] = { id: data[0].id, nombre: name, correo_outlook: email };
-        else appState.staff.push({ id: data[0].id, nombre: name, correo_outlook: email });
-      }
-    }
-
-    document.getElementById('newStaffInput').value = '';
-    document.getElementById('newStaffEmailInput').value = '';
-    saveLocalCache();
-    renderStaffDatalistAndChips();
-    renderProgramacionView();
-    showToast(`✅ Técnico "${name}" guardado.`);
-  });
-
-  async function removeStaffMember(name) {
-    if (appState.role !== 'admin') return;
-    if (!confirm(`¿Desactivar a ${name} del catálogo de técnicos?`)) return;
-
-    if (supabaseClient) {
-      await supabaseClient.from('personal').update({ activo: false }).eq('nombre', name);
-    }
-    appState.staff = appState.staff.filter(s => s.nombre !== name);
-    saveLocalCache();
-    renderStaffDatalistAndChips();
-    renderProgramacionView();
-    showToast(`Técnico ${name} retirado.`);
-  }
-
-  function toggleElevatedTankEnv(checked) {
-    if (appState.role !== 'admin') return;
-    appState.config.environments['Tanque Elevado'].hasEnv = checked;
-    renderConfigForm();
-    renderInstrumentsTable();
-  }
-
-  function renderConfigForm() {
-    const isAdmin = appState.role === 'admin';
-    const container = document.getElementById('configCardsContainer');
-    const envs = Object.keys(appState.config.environments);
-
-    container.innerHTML = envs.map(env => {
-      const cfg = appState.config.environments[env];
-      const hasEnv = cfg.hasEnv !== false;
-
-      const headerRightHtml = env === 'Tanque Elevado'
-        ? `
-          <label class="toggle-switch-wrap">
-            <span class="toggle-status-text">${hasEnv ? 'Temp/Hum Activa' : 'Temp/Hum Inactiva'}</span>
-            <span class="toggle-switch">
-              <input type="checkbox" class="cfg-has-env" ${hasEnv ? 'checked' : ''} ${isAdmin ? '' : 'disabled'} onchange="toggleElevatedTankEnv(this.checked)">
-              <span class="toggle-slider"></span>
-            </span>
-          </label>
-        `
-        : `<span class="badge badge-neutral">${cfg.hasWater ? 'Ambiental + Agua' : 'Solo Ambiental'}</span>`;
-
-      return `
-        <div class="config-env-card" data-cfg-env="${env}">
-          <div class="config-env-head">
-            <div class="config-env-title">
-              <span style="font-size:18px;">${cfg.icon}</span>
-              <h3>${env}</h3>
-            </div>
-            ${headerRightHtml}
-          </div>
-
-          <div class="config-param-row">
-            <div class="config-param-label">Temperatura <small>Unidad: °C</small></div>
-            ${hasEnv ? `
-              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-tmin" value="${cfg.tempMin}" ${isAdmin ? '' : 'disabled'}></div>
-              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-tmax" value="${cfg.tempMax}" ${isAdmin ? '' : 'disabled'}></div>
-            ` : `<div class="config-na-box">Temperatura desactivada en Tanque Elevado</div>`}
-          </div>
-
-          <div class="config-param-row">
-            <div class="config-param-label">Humedad Relativa <small>Unidad: %</small></div>
-            ${hasEnv ? `
-              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-hmin" value="${cfg.humMin}" ${isAdmin ? '' : 'disabled'}></div>
-              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-hmax" value="${cfg.humMax}" ${isAdmin ? '' : 'disabled'}></div>
-            ` : `<div class="config-na-box">Humedad Relativa desactivada en Tanque Elevado</div>`}
-          </div>
-
-          <div class="config-param-row">
-            <div class="config-param-label">Cloro Residual <small>Unidad: mg/L</small></div>
-            ${cfg.hasWater ? `
-              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.01" class="cfg-cmin" value="${cfg.chlorineMin}" ${isAdmin ? '' : 'disabled'}></div>
-              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.01" class="cfg-cmax" value="${cfg.chlorineMax}" ${isAdmin ? '' : 'disabled'}></div>
-            ` : `<div class="config-na-box">No aplica control de cloro en Almacén</div>`}
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function renderConfigView() {
-    renderConfigForm();
-    document.getElementById('chlorineToleranceInput').value = Number(appState.config.chlorineTolerance ?? 0.15).toFixed(2);
-    renderStaffDatalistAndChips();
-    document.getElementById('backupRecordsCount').textContent = appState.records.length;
-    document.getElementById('backupSchedulesCount').textContent = Object.keys(appState.schedules).length;
-  }
-
-  function adjustChlorineTolerance(delta) {
-    if (appState.role !== 'admin') return;
-    const input = document.getElementById('chlorineToleranceInput');
-    const next = Math.max(0, Math.min(2, (parseFloat(input.value) || 0) + delta));
-    input.value = next.toFixed(2);
-  }
-
-  document.getElementById('criteriaConfigForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (appState.role !== 'admin') return;
-
-    document.querySelectorAll('.config-env-card').forEach(card => {
-      const env = card.dataset.cfgEnv;
-      const cfg = appState.config.environments[env];
-      const hasEnvCheck = card.querySelector('.cfg-has-env');
-      if (hasEnvCheck) cfg.hasEnv = hasEnvCheck.checked;
-
-      if (cfg.hasEnv !== false) {
-        const tMinEl = card.querySelector('.cfg-tmin');
-        const tMaxEl = card.querySelector('.cfg-tmax');
-        const hMinEl = card.querySelector('.cfg-hmin');
-        const hMaxEl = card.querySelector('.cfg-hmax');
-        if (tMinEl) cfg.tempMin = parseFloat(tMinEl.value);
-        if (tMaxEl) cfg.tempMax = parseFloat(tMaxEl.value);
-        if (hMinEl) cfg.humMin = parseFloat(hMinEl.value);
-        if (hMaxEl) cfg.humMax = parseFloat(hMaxEl.value);
-      }
-
-      if (cfg.hasWater) {
-        cfg.chlorineMin = parseFloat(card.querySelector('.cfg-cmin').value);
-        cfg.chlorineMax = parseFloat(card.querySelector('.cfg-cmax').value);
-      }
-    });
-
-    await saveConfigToSupabase();
-    renderDashboard();
-    renderEnvironmentsView();
-    renderInstrumentsTable();
-    showToast('✅ Criterios guardados en Supabase.');
-  });
-
-  document.getElementById('chlorineToleranceForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (appState.role !== 'admin') return;
-    appState.config.chlorineTolerance = parseFloat(document.getElementById('chlorineToleranceInput').value) || 0.15;
-    await saveConfigToSupabase();
-    showToast('✅ Tolerancia de cloro guardada.');
-  });
-
-  document.getElementById('restoreDefaultsBtn').addEventListener('click', async () => {
-    if (appState.role !== 'admin') return;
-    if (!confirm('¿Restaurar todos los límites aceptables a los valores predeterminados?')) return;
-    appState.config.environments = JSON.parse(JSON.stringify(DEFAULT_CONFIG.environments));
-    await saveConfigToSupabase();
-    renderConfigForm();
-    renderDashboard();
-    showToast('↺ Valores predeterminados restaurados.');
-  });
-
-  document.getElementById('exportJsonBtn').addEventListener('click', () => {
-    const backup = {
-      exportedAt: new Date().toISOString(),
-      version: 'GCFO120-Blindado-2.0',
-      staff: appState.staff,
-      config: appState.config,
-      schedules: appState.schedules,
-      records: appState.records
-    };
-    downloadFile(`Respaldo_Control_OI_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
-  });
-
-  document.getElementById('triggerImportJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
-
-  document.getElementById('importJsonInput').addEventListener('change', async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const text = await file.text();
-    try {
-      const data = JSON.parse(text);
-      const mode = document.querySelector('input[name="importMode"]:checked').value;
-
-      if (data.config) {
-        appState.config = Object.assign({}, DEFAULT_CONFIG, data.config);
-        appState.config.environments = normalizeEnvironmentsConfig(data.config.environments);
-        await saveConfigToSupabase();
-      }
-
-      if (Array.isArray(data.records) && data.records.length) {
-        if (mode === 'replace' && supabaseClient) {
-          await supabaseClient.from('mediciones').delete().neq('id', 0);
-          appState.records = [];
-        }
-        const existingIds = new Set(appState.records.map(r => r.id));
-        const toInsert = data.records.filter(r => !existingIds.has(r.id));
-        if (toInsert.length && supabaseClient) {
-          await supabaseClient.from('mediciones').upsert(toInsert, { onConflict: 'id' });
-        }
-      }
-
-      await syncFromSupabase(true);
-      showToast('✅ Respaldo JSON restaurado.');
-    } catch (err) {
-      showToast('❌ Archivo JSON inválido: ' + err.message);
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  document.getElementById('clearRecordsBtn').addEventListener('click', async () => {
-    if (appState.role !== 'admin') return;
-    if (!confirm('⚠️ ATENCIÓN: Esto borrará TODOS los registros de mediciones en Supabase. ¿Continuar?')) return;
-    if (supabaseClient) await supabaseClient.from('mediciones').delete().neq('id', 0);
-    appState.records = [];
-    saveLocalCache();
-    renderAll();
-    showToast('🗑️ Historial vaciado.');
-  });
-
-  // =========================================================================
-  // 14. INICIALIZACIÓN Y VERIFICACIÓN DE SESIÓN ACTIVA
-  // =========================================================================
-  function renderAll() {
-    renderStaffDatalistAndChips();
-    renderDashboard();
-    renderHistoryTable();
-    renderEnvironmentsView();
-    renderInstrumentsTable();
-    renderProgramacionView();
-    renderReportsView();
-    renderConfigView();
-  }
-
-  document.querySelectorAll('.nav-item').forEach(btn => {
-    btn.addEventListener('click', () => navigate(btn.dataset.view));
-  });
-
-  document.getElementById('menuToggle').addEventListener('click', () => {
-    document.getElementById('sidebar').classList.toggle('open');
-  });
-
-  document.getElementById('closeModalBtn').addEventListener('click', closeDetailModal);
-  document.getElementById('detailModal').addEventListener('click', e => {
-    if (e.target.id === 'detailModal') closeDetailModal();
-  });
-
-  document.getElementById('environment').addEventListener('change', onEnvironmentOrDateChange);
-  document.getElementById('measurementDate').addEventListener('change', onEnvironmentOrDateChange);
-  ['temperature', 'humidity', 'chlorine', 'hypochlorite'].forEach(id => {
-    document.getElementById(id).addEventListener('input', evaluateLiveInputs);
-  });
-
-  ['chartEnvSelect', 'chartVarSelect'].forEach(id => document.getElementById(id).addEventListener('change', drawControlChart));
-  ['searchHistory', 'filterEnvironment', 'filterStatus', 'filterDate'].forEach(id => document.getElementById(id).addEventListener('input', renderHistoryTable));
-  ['repEnvFilter', 'repDateFrom', 'repDateTo', 'repRespFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderReportsView));
-  ['calMonthSelect', 'calYearInput'].forEach(id => document.getElementById(id).addEventListener('change', renderProgramacionView));
-  window.addEventListener('resize', drawControlChart);
-
-  (async function init() {
-    const now = new Date();
-    document.getElementById('measurementDate').value = getTodayISO();
-    document.getElementById('measurementTime').value = getNowTimeHHMM();
-    document.getElementById('calMonthSelect').value = String(now.getMonth());
-    document.getElementById('calYearInput').value = String(now.getFullYear());
-
-    updateClock();
-    setInterval(updateClock, 15000);
-
-    if (supabaseClient) {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session && session.user) {
-        applySessionRoleUI(session.user);
-        onEnvironmentOrDateChange();
-        await syncFromSupabase(false);
-      } else {
-        lockPortalUI();
-      }
-    } else {
-      lockPortalUI();
-    }
-  })();
-</script>
-</body>
-</html>
+          <div class
