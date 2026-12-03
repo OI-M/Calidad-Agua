@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Control Ambiental OI | Laboratorio de Medidores</title>
+  <title>Control Ambiental OI | Portal Seguro</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -43,6 +43,174 @@
     button, input, select, textarea { font: inherit; }
     button { cursor: pointer; }
     button:disabled { opacity: .48; cursor: not-allowed; pointer-events: none; }
+
+    /* =====================================================================
+       PORTAL DE INICIO DE SESIÓN (PANTALLA DE BLOQUEO OBLIGATORIO)
+       ===================================================================== */
+    .auth-portal {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: linear-gradient(135deg, #0f223d 0%, #1a3c68 55%, #1d578f 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-portal.hidden {
+      display: none !important;
+    }
+
+    .auth-card {
+      background: white;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 18px;
+      padding: 32px 30px;
+      box-shadow: 0 25px 60px rgba(8, 19, 36, .45);
+      animation: modalIn .25s ease-out;
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 22px;
+    }
+
+    .auth-brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #3a9de3, #1765b7);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      box-shadow: 0 6px 16px rgba(23, 101, 183, .28);
+    }
+
+    .auth-brand h2 {
+      margin: 0;
+      font-family: Manrope, sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .auth-brand p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+    }
+
+    .auth-role-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .auth-role-pill {
+      border: 1.5px solid #dce5ef;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 9px 6px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #526276;
+      transition: .15s;
+    }
+
+    .auth-role-pill:hover {
+      border-color: var(--blue);
+      color: var(--navy);
+    }
+
+    .auth-role-pill.active {
+      border-color: var(--blue);
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+
+    .auth-role-pill span {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 3px;
+    }
+
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .auth-field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4f6175;
+    }
+
+    .auth-field input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #d5dfe9;
+      border-radius: 9px;
+      font-size: 13px;
+      color: var(--navy);
+      outline: none;
+      transition: .2s;
+    }
+
+    .auth-field input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(40, 120, 208, .12);
+    }
+
+    .auth-error {
+      display: none;
+      background: var(--red-bg);
+      border: 1px solid #f2c4c7;
+      color: var(--red);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .auth-error.show { display: block; }
+
+    .auth-submit-btn {
+      width: 100%;
+      border: 0;
+      background: var(--blue);
+      color: white;
+      border-radius: 10px;
+      padding: 13px;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 6px 16px rgba(40, 120, 208, .25);
+      transition: .2s;
+    }
+
+    .auth-submit-btn:hover {
+      background: #1766b8;
+      transform: translateY(-1px);
+    }
+
+    .auth-footer-note {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
 
     .app { display: flex; min-height: 100vh; }
 
@@ -208,7 +376,7 @@
     .top-right {
       display: flex;
       align-items: center;
-      gap: 17px;
+      gap: 12px;
     }
 
     .system-status {
@@ -233,37 +401,31 @@
     .status-dot.syncing { background: #d58a2b; }
     .status-dot.offline { background: #c94e54; }
 
-    /* SELECTOR DE PERFIL EN TOPBAR */
-    .role-switcher-btn {
+    /* INDICADOR DE SESIÓN ACTIVA + BOTÓN CERRAR SESIÓN */
+    .session-pill {
       display: flex;
       align-items: center;
       gap: 10px;
       border: 1px solid #dce5ef;
       background: #f8fbff;
-      padding: 6px 13px 6px 8px;
+      padding: 5px 12px 5px 7px;
       border-radius: 30px;
-      transition: .2s;
       text-align: left;
     }
 
-    .role-switcher-btn:hover {
-      border-color: var(--blue);
-      background: #eef5ff;
-    }
-
-    .role-switcher-btn.is-supervisor {
+    .session-pill.is-admin {
       border-color: #b7e2ce;
       background: #eefaf4;
     }
 
-    .role-switcher-btn.is-supervisor:hover {
-      border-color: var(--green);
-      background: #e2f5ec;
+    .session-pill.is-operario {
+      border-color: #fde68a;
+      background: #fffbeb;
     }
 
     .avatar {
-      width: 32px;
-      height: 32px;
+      width: 31px;
+      height: 31px;
       display: grid;
       place-items: center;
       border-radius: 50%;
@@ -273,29 +435,35 @@
       font-size: 11px;
     }
 
-    .role-switcher-btn.is-supervisor .avatar {
+    .session-pill.is-admin .avatar {
       background: #cdeedf;
       color: #136447;
+    }
+
+    .session-pill.is-operario .avatar {
+      background: #fef3c7;
+      color: #92400e;
     }
 
     .user-name { font-size: 12px; font-weight: 700; color: var(--navy); }
     .user-role { color: var(--muted); font-size: 10px; margin-top: 1px; }
 
-    .role-lock-badge {
-      font-size: 10px;
+    .logout-btn {
+      border: 1px solid #f2cfd1;
+      background: #fff5f5;
+      color: var(--red);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 12px;
-      background: #e4eef9;
-      color: #1e5b99;
-      margin-left: 4px;
+      transition: .15s;
     }
 
-    .role-switcher-btn.is-supervisor .role-lock-badge {
-      background: #d3f1e3;
-      color: #136447;
+    .logout-btn:hover {
+      background: #ffe4e6;
     }
 
+    /* CONTROL DE VISIBILIDAD POR ROL AUTENTICADO */
     .readonly-banner {
       display: none;
       align-items: center;
@@ -311,8 +479,9 @@
       flex-wrap: wrap;
     }
 
-    body.role-tech .readonly-banner { display: flex; }
-    body.role-tech .supervisor-only { display: none !important; }
+    body:not(.role-admin) .readonly-banner { display: flex; }
+    body:not(.role-admin) .admin-only { display: none !important; }
+    body.role-operario .tech-or-admin-only { display: none !important; }
 
     .content {
       max-width: 1500px;
@@ -477,7 +646,7 @@
       font-weight: 700;
     }
 
-    /* INTERRUPTOR (SWITCH) PARA HABILITAR/DESHABILITAR VARIABLES E INSTRUMENTOS */
+    /* INTERRUPTOR (SWITCH) */
     .toggle-switch-wrap {
       display: inline-flex;
       align-items: center;
@@ -522,24 +691,10 @@
       box-shadow: 0 1px 3px rgba(0,0,0,.25);
     }
 
-    .toggle-switch input:checked + .toggle-slider {
-      background-color: var(--green);
-    }
-
-    .toggle-switch input:checked + .toggle-slider:before {
-      transform: translateX(18px);
-    }
-
-    .toggle-switch input:disabled + .toggle-slider {
-      opacity: .55;
-      cursor: not-allowed;
-    }
-
-    .toggle-status-text {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--navy);
-    }
+    .toggle-switch input:checked + .toggle-slider { background-color: var(--green); }
+    .toggle-switch input:checked + .toggle-slider:before { transform: translateX(18px); }
+    .toggle-switch input:disabled + .toggle-slider { opacity: .55; cursor: not-allowed; }
+    .toggle-status-text { font-size: 11px; font-weight: 700; color: var(--navy); }
 
     /* DASHBOARD */
     .welcome-banner {
@@ -588,29 +743,13 @@
 
     /* ALARMA PARPADEANTE DE CERTIFICADOS */
     @keyframes certAlarmPulse {
-      0%, 100% {
-        background-color: #fef2f2;
-        border-color: #dc2626;
-        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
-      }
-      50% {
-        background-color: #fee2e2;
-        border-color: #991b1b;
-        box-shadow: 0 0 18px 4px rgba(220, 38, 38, 0.35);
-      }
+      0%, 100% { background-color: #fef2f2; border-color: #dc2626; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      50% { background-color: #fee2e2; border-color: #991b1b; box-shadow: 0 0 18px 4px rgba(220, 38, 38, 0.35); }
     }
 
     @keyframes certWarnPulse {
-      0%, 100% {
-        background-color: #fffbeb;
-        border-color: #f59e0b;
-        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
-      }
-      50% {
-        background-color: #fef3c7;
-        border-color: #d97706;
-        box-shadow: 0 0 16px 4px rgba(245, 158, 11, 0.32);
-      }
+      0%, 100% { background-color: #fffbeb; border-color: #f59e0b; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+      50% { background-color: #fef3c7; border-color: #d97706; box-shadow: 0 0 16px 4px rgba(245, 158, 11, 0.32); }
     }
 
     @keyframes sirenBlink {
@@ -724,10 +863,7 @@
       transition: 0.2s;
     }
 
-    .cert-dismiss-btn:hover {
-      background: white;
-      border-color: #b45309;
-    }
+    .cert-dismiss-btn:hover { background: white; border-color: #b45309; }
 
     /* TARJETA DESTACADA DE RESPONSABLE SEMANAL EN DASHBOARD */
     .weekly-duty-card {
@@ -745,11 +881,7 @@
       flex-wrap: wrap;
     }
 
-    .weekly-duty-info {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .weekly-duty-info { display: flex; align-items: center; gap: 14px; }
 
     .weekly-duty-icon {
       width: 44px;
@@ -772,10 +904,7 @@
       margin-bottom: 3px;
     }
 
-    .weekly-duty-range {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .weekly-duty-range { font-size: 12px; color: var(--muted); }
 
     .weekly-duty-people {
       display: flex;
@@ -794,15 +923,8 @@
       padding: 8px 12px;
     }
 
-    .duty-person-pill.titular {
-      background: #eef6ff;
-      border-color: #c6defc;
-    }
-
-    .duty-person-pill.almacen {
-      background: #f0fdfa;
-      border-color: #bae6fd;
-    }
+    .duty-person-pill.titular { background: #eef6ff; border-color: #c6defc; }
+    .duty-person-pill.almacen { background: #f0fdfa; border-color: #bae6fd; }
 
     .duty-role-tag {
       font-size: 9px;
@@ -813,20 +935,9 @@
       border-radius: 6px;
     }
 
-    .duty-person-pill.titular .duty-role-tag {
-      background: var(--blue);
-      color: white;
-    }
-
-    .duty-person-pill.suplente .duty-role-tag {
-      background: #e2e8f0;
-      color: #475569;
-    }
-
-    .duty-person-pill.almacen .duty-role-tag {
-      background: var(--teal);
-      color: white;
-    }
+    .duty-person-pill.titular .duty-role-tag { background: var(--blue); color: white; }
+    .duty-person-pill.suplente .duty-role-tag { background: #e2e8f0; color: #475569; }
+    .duty-person-pill.almacen .duty-role-tag { background: var(--teal); color: white; }
 
     .duty-person-name {
       font-family: Manrope, sans-serif;
@@ -881,11 +992,7 @@
       letter-spacing: -1px;
     }
 
-    .kpi-foot {
-      color: #94a0ae;
-      font-size: 10px;
-      margin-top: 4px;
-    }
+    .kpi-foot { color: #94a0ae; font-size: 10px; margin-top: 4px; }
 
     .dashboard-grid {
       display: grid;
@@ -922,11 +1029,7 @@
 
     .panel-subtitle { color: var(--muted); font-size: 10px; margin-top: 5px; }
 
-    .chart-controls {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
+    .chart-controls { display: flex; gap: 7px; flex-wrap: wrap; }
 
     .chart-controls select {
       border: 1px solid #dce5ef;
@@ -978,11 +1081,7 @@
       flex-shrink: 0;
     }
 
-    .environment-symbol.storage {
-      background: #e6f7f5;
-      color: var(--teal);
-    }
-
+    .environment-symbol.storage { background: #e6f7f5; color: var(--teal); }
     .environment-info { flex: 1; min-width: 0; }
     .environment-name { color: var(--navy); font-weight: 700; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .environment-meta { color: var(--muted); font-size: 10px; margin-top: 3px; }
@@ -1103,11 +1202,7 @@
       gap: 8px;
     }
 
-    .field label span.range-hint {
-      font-weight: 500;
-      color: var(--blue);
-      font-size: 10px;
-    }
+    .field label span.range-hint { font-weight: 500; color: var(--blue); font-size: 10px; }
 
     .field input, .field select, .field textarea {
       width: 100%;
@@ -1126,27 +1221,12 @@
       box-shadow: 0 0 0 3px rgba(40,120,208,.08);
     }
 
-    .field input.input-valid {
-      border-color: #7ccba6;
-      background: #f9fefb;
-    }
-
-    .field input.input-invalid {
-      border-color: #e48b90;
-      background: #fff9f9;
-    }
-
+    .field input.input-valid { border-color: #7ccba6; background: #f9fefb; }
+    .field input.input-invalid { border-color: #e48b90; background: #fff9f9; }
     .field textarea { min-height: 80px; resize: vertical; }
     .field small { color: #7a8a9c; font-size: 10px; }
+    .corrected-preview { font-size: 10px; color: var(--teal); font-weight: 700; min-height: 14px; }
 
-    .corrected-preview {
-      font-size: 10px;
-      color: var(--teal);
-      font-weight: 700;
-      min-height: 14px;
-    }
-
-    /* BANNER DE ASIGNACIÓN SEMANAL EN FORMULARIO DE REGISTRO */
     .schedule-assign-banner {
       display: none;
       align-items: center;
@@ -1163,16 +1243,8 @@
     }
 
     .schedule-assign-banner.show { display: flex; }
-    .schedule-assign-banner.storage-mode {
-      background: #f0fdfa;
-      border-color: #99f6e4;
-      color: #115e59;
-    }
-    .schedule-assign-banner.holiday {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #991b1b;
-    }
+    .schedule-assign-banner.storage-mode { background: #f0fdfa; border-color: #99f6e4; color: #115e59; }
+    .schedule-assign-banner.holiday { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
     .live-alert {
       display: none;
@@ -1184,21 +1256,9 @@
     }
 
     .live-alert.show { display: block; }
-    .live-alert.fail {
-      background: var(--red-bg);
-      border: 1px solid #f2c4c7;
-      color: #8f2d32;
-    }
-    .live-alert.warn {
-      background: var(--orange-bg);
-      border: 1px solid #f4d6a8;
-      color: #8c530e;
-    }
-    .live-alert.ok {
-      background: var(--green-bg);
-      border: 1px solid #b9e4cf;
-      color: #136447;
-    }
+    .live-alert.fail { background: var(--red-bg); border: 1px solid #f2c4c7; color: #8f2d32; }
+    .live-alert.warn { background: var(--orange-bg); border: 1px solid #f4d6a8; color: #8c530e; }
+    .live-alert.ok { background: var(--green-bg); border: 1px solid #b9e4cf; color: #136447; }
 
     .form-actions {
       display: flex;
@@ -1219,12 +1279,7 @@
       margin-bottom: 13px;
     }
 
-    .info-card strong {
-      color: var(--navy);
-      display: block;
-      margin-bottom: 6px;
-      font-size: 12px;
-    }
+    .info-card strong { color: var(--navy); display: block; margin-bottom: 6px; font-size: 12px; }
 
     .filter-row {
       display: flex;
@@ -1295,7 +1350,7 @@
       color: #94a3b8;
     }
 
-    /* APARTADO DEDICADO DE PROGRAMACIÓN DE ALMACÉN */
+    /* PROGRAMACIÓN DE ALMACÉN Y CALENDARIO */
     .storage-schedule-card {
       background: white;
       border: 1px solid #bae6fd;
@@ -1322,7 +1377,6 @@
       align-items: end;
     }
 
-    /* CALENDARIO MENSUAL ESTILO EXCEL (PROGRAMACIÓN CLORO) */
     .excel-toolbar {
       display: flex;
       justify-content: space-between;
@@ -1336,12 +1390,7 @@
       margin-bottom: 18px;
     }
 
-    .excel-toolbar-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .excel-toolbar-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .excel-toolbar select,
     .excel-toolbar input[type="number"],
@@ -1355,11 +1404,7 @@
       background: white;
     }
 
-    .excel-cal-header-banner {
-      text-align: center;
-      margin-bottom: 12px;
-    }
-
+    .excel-cal-header-banner { text-align: center; margin-bottom: 12px; }
     .excel-cal-header-banner h2 {
       font-family: Manrope, sans-serif;
       font-size: 18px;
@@ -1370,13 +1415,7 @@
       text-transform: uppercase;
     }
 
-    .excel-cal-month-line {
-      text-align: left;
-      font-size: 14px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 8px;
-    }
+    .excel-cal-month-line { text-align: left; font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
 
     .excel-calendar-table {
       width: 100%;
@@ -1413,42 +1452,14 @@
       border-bottom: 1px solid #475569;
     }
 
-    .cal-day-num.workday {
-      background: #facc15;
-      color: #0f172a;
-      cursor: pointer;
-    }
-
+    .cal-day-num.workday { background: #facc15; color: #0f172a; cursor: pointer; }
     .cal-day-num.workday:hover { background: #eab308; }
-
-    .cal-day-num.weekend,
-    .cal-day-num.holiday {
-      background: #ef4444;
-      color: #0f172a;
-    }
-
+    .cal-day-num.weekend, .cal-day-num.holiday { background: #ef4444; color: #0f172a; }
     .cal-day-num.holiday { cursor: pointer; }
 
-    .cal-day-body {
-      padding: 7px 6px;
-      font-size: 10.5px;
-      line-height: 1.35;
-      min-height: 62px;
-      background: white;
-    }
-
-    .cal-day-body.off-day {
-      background: #fafafa;
-      color: #94a3b8;
-      text-align: center;
-      font-size: 10px;
-      padding-top: 20px;
-    }
-
-    .cal-day-body.today-cell {
-      background: #eff6ff;
-      box-shadow: inset 0 0 0 2px #2563eb;
-    }
+    .cal-day-body { padding: 7px 6px; font-size: 10.5px; line-height: 1.35; min-height: 62px; background: white; }
+    .cal-day-body.off-day { background: #fafafa; color: #94a3b8; text-align: center; font-size: 10px; padding-top: 20px; }
+    .cal-day-body.today-cell { background: #eff6ff; box-shadow: inset 0 0 0 2px #2563eb; }
 
     .cal-meta-cell {
       vertical-align: middle !important;
@@ -1502,380 +1513,60 @@
     }
 
     /* BALANCE DE EQUIDAD ANUAL */
-    .equity-panel {
-      margin-top: 20px;
-      padding-top: 18px;
-      border-top: 1px solid var(--line);
-    }
-
-    .equity-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .equity-header h4 {
-      margin: 0;
-      font-family: Manrope, sans-serif;
-      font-size: 13px;
-      color: var(--navy);
-    }
-
-    .equity-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 10px;
-    }
-
-    .equity-card {
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 10px 12px;
-    }
-
-    .equity-name {
-      font-weight: 700;
-      font-size: 12px;
-      color: var(--navy);
-      margin-bottom: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .equity-counts {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: #526276;
-    }
-
+    .equity-panel { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .equity-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .equity-header h4 { margin: 0; font-family: Manrope, sans-serif; font-size: 13px; color: var(--navy); }
+    .equity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+    .equity-card { background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; }
+    .equity-name { font-weight: 700; font-size: 12px; color: var(--navy); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .equity-counts { display: flex; justify-content: space-between; font-size: 11px; color: #526276; }
     .equity-counts b { color: var(--blue); }
 
     /* REPORTES */
-    .report-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .stat-box {
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 14px 16px;
-    }
-
-    .stat-box-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: .6px;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .stat-box-main {
-      font-family: Manrope, sans-serif;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--navy);
-    }
-
-    .stat-box-sub {
-      font-size: 10px;
-      color: #6c7d90;
-      margin-top: 4px;
-    }
-
+    .report-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px; }
+    .stat-box-label { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    .stat-box-main { font-family: Manrope, sans-serif; font-size: 20px; font-weight: 800; color: var(--navy); }
+    .stat-box-sub { font-size: 10px; color: #6c7d90; margin-top: 4px; }
     .print-only-header, .print-only-signatures { display: none; }
 
-    /* CONFIGURACIÓN DE RANGOS, TOLERANCIA, CATÁLOGO Y RESPALDO */
-    .config-section-header {
-      margin: 28px 0 14px;
-      padding-top: 22px;
-      border-top: 1px solid #dfe6ee;
-    }
+    /* CONFIGURACIÓN */
+    .config-section-header { margin: 28px 0 14px; padding-top: 22px; border-top: 1px solid #dfe6ee; }
+    .config-section-header h2 { font-family: Manrope, sans-serif; font-size: 17px; color: var(--navy); margin-bottom: 4px; }
+    .config-section-header p { font-size: 12px; color: var(--muted); margin: 0; }
+    .config-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .config-env-card { background: white; border: 1px solid var(--line); border-radius: 13px; padding: 20px; box-shadow: var(--shadow); }
+    .config-env-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 15px; flex-wrap: wrap; }
+    .config-env-title { display: flex; align-items: center; gap: 10px; }
+    .config-env-title h3 { margin: 0; font-family: Manrope, sans-serif; font-size: 14px; color: var(--navy); }
+    .config-param-row { display: grid; grid-template-columns: 135px 1fr 1fr; gap: 10px; align-items: center; margin-bottom: 11px; }
+    .config-param-label { font-size: 11px; font-weight: 700; color: #4f6175; }
+    .config-param-label small { display: block; font-weight: 400; color: var(--muted); font-size: 10px; }
+    .mini-input-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .mini-input-wrap span { font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 700; }
+    .mini-input-wrap input { width: 100%; padding: 8px 10px; border: 1px solid #dfe6ee; border-radius: 7px; font-size: 12px; color: var(--navy); font-weight: 600; outline: none; transition: .15s; }
+    .mini-input-wrap input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(40,120,208,.08); }
+    .mini-input-wrap input:disabled { background: #f4f7fb; color: #6c7c8e; }
+    .config-na-box { grid-column: 2 / -1; background: #f8fafc; border: 1px dashed #dce4ee; border-radius: 7px; padding: 9px 12px; font-size: 11px; color: var(--muted); text-align: center; }
+    .tolerance-stepper-box { display: flex; align-items: center; gap: 8px; }
+    .step-btn { width: 36px; height: 36px; border: 1px solid #cbd5e1; background: #f8fafc; color: var(--navy); border-radius: 8px; font-size: 16px; font-weight: 800; display: grid; place-items: center; transition: .15s; }
+    .step-btn:hover { background: var(--blue-light); border-color: var(--blue); color: var(--blue); }
+    .staff-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .staff-chip { display: inline-flex; align-items: center; gap: 8px; background: #f0f5fb; border: 1px solid #d5e3f4; color: var(--navy); padding: 6px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .staff-chip small { color: var(--muted); font-weight: 400; font-size: 10.5px; }
+    .staff-chip button { border: 0; background: none; color: var(--red); font-weight: 800; padding: 0 2px; font-size: 12px; }
+    .backup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .backup-card { background: white; border: 1px solid var(--line); border-radius: 13px; padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 15px; }
+    .backup-card-top { display: flex; align-items: flex-start; gap: 13px; }
+    .backup-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+    .backup-card h3 { font-family: Manrope, sans-serif; font-size: 14px; color: var(--navy); margin-bottom: 5px; }
+    .backup-card p { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
+    .backup-stats { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; font-size: 11px; color: #526276; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .import-mode-row { display: flex; gap: 14px; flex-wrap: wrap; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; font-size: 11px; color: var(--ink); }
+    .import-mode-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+    .backup-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-    .config-section-header h2 {
-      font-family: Manrope, sans-serif;
-      font-size: 17px;
-      color: var(--navy);
-      margin-bottom: 4px;
-    }
-
-    .config-section-header p {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0;
-    }
-
-    .config-cards {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .config-env-card {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .config-env-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 15px;
-      flex-wrap: wrap;
-    }
-
-    .config-env-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .config-env-title h3 {
-      margin: 0;
-      font-family: Manrope, sans-serif;
-      font-size: 14px;
-      color: var(--navy);
-    }
-
-    .config-param-row {
-      display: grid;
-      grid-template-columns: 135px 1fr 1fr;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 11px;
-    }
-
-    .config-param-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #4f6175;
-    }
-
-    .config-param-label small {
-      display: block;
-      font-weight: 400;
-      color: var(--muted);
-      font-size: 10px;
-    }
-
-    .mini-input-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .mini-input-wrap span {
-      font-size: 9px;
-      text-transform: uppercase;
-      letter-spacing: .5px;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .mini-input-wrap input {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #dfe6ee;
-      border-radius: 7px;
-      font-size: 12px;
-      color: var(--navy);
-      font-weight: 600;
-      outline: none;
-      transition: .15s;
-    }
-
-    .mini-input-wrap input:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(40,120,208,.08);
-    }
-
-    .mini-input-wrap input:disabled {
-      background: #f4f7fb;
-      color: #6c7c8e;
-    }
-
-    .config-na-box {
-      grid-column: 2 / -1;
-      background: #f8fafc;
-      border: 1px dashed #dce4ee;
-      border-radius: 7px;
-      padding: 9px 12px;
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    .tolerance-stepper-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .step-btn {
-      width: 36px;
-      height: 36px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: var(--navy);
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: 800;
-      display: grid;
-      place-items: center;
-      transition: .15s;
-    }
-
-    .step-btn:hover {
-      background: var(--blue-light);
-      border-color: var(--blue);
-      color: var(--blue);
-    }
-
-    .staff-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .staff-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #f0f5fb;
-      border: 1px solid #d5e3f4;
-      color: var(--navy);
-      padding: 6px 11px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .staff-chip small {
-      color: var(--muted);
-      font-weight: 400;
-      font-size: 10.5px;
-    }
-
-    .staff-chip button {
-      border: 0;
-      background: none;
-      color: var(--red);
-      font-weight: 800;
-      padding: 0 2px;
-      font-size: 12px;
-    }
-
-    .backup-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .backup-card {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 15px;
-    }
-
-    .backup-card-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 13px;
-    }
-
-    .backup-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .backup-card h3 {
-      font-family: Manrope, sans-serif;
-      font-size: 14px;
-      color: var(--navy);
-      margin-bottom: 5px;
-    }
-
-    .backup-card p {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.55;
-      margin: 0;
-    }
-
-    .backup-stats {
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 13px;
-      font-size: 11px;
-      color: #526276;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .import-mode-row {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 13px;
-      font-size: 11px;
-      color: var(--ink);
-    }
-
-    .import-mode-row label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .backup-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .footer {
-      padding: 22px 0 0;
-      color: #9aa5b2;
-      font-size: 10px;
-      text-align: center;
-    }
+    .footer { padding: 22px 0 0; color: #9aa5b2; font-size: 10px; text-align: center; }
 
     /* MODALES */
     .modal-backdrop {
@@ -1905,8 +1596,6 @@
       animation: modalIn .18s ease-out;
     }
 
-    .modal-card.compact { max-width: 440px; }
-
     @keyframes modalIn {
       from { opacity: 0; transform: translateY(10px) scale(.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
@@ -1921,171 +1610,25 @@
       gap: 12px;
     }
 
-    .modal-header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .modal-header h3 {
-      margin: 0;
-      font-family: Manrope, sans-serif;
-      color: var(--navy);
-      font-size: 16px;
-    }
-
-    .modal-close {
-      background: #f2f5f9;
-      border: 0;
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      color: var(--muted);
-      font-size: 15px;
-      display: grid;
-      place-items: center;
-    }
-
+    .modal-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .modal-header h3 { margin: 0; font-family: Manrope, sans-serif; color: var(--navy); font-size: 16px; }
+    .modal-close { background: #f2f5f9; border: 0; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); font-size: 15px; display: grid; place-items: center; }
     .modal-close:hover { background: #e4eaf2; color: var(--navy); }
-
-    .modal-body {
-      padding: 20px 22px;
-      overflow-y: auto;
-      display: grid;
-      gap: 16px;
-    }
-
-    .role-option-card {
-      border: 1.5px solid #dce5ef;
-      border-radius: 11px;
-      padding: 14px 16px;
-      cursor: pointer;
-      transition: .15s;
-      background: #fafcff;
-    }
-
-    .role-option-card:hover { border-color: var(--blue); }
-    .role-option-card.selected {
-      border-color: var(--blue);
-      background: #eef5ff;
-      box-shadow: 0 4px 12px rgba(40,120,208,.1);
-    }
-
-    .role-option-card.selected.sup {
-      border-color: var(--green);
-      background: #eefaf4;
-      box-shadow: 0 4px 12px rgba(22,132,93,.1);
-    }
-
-    .pin-input-box {
-      letter-spacing: 6px;
-      font-size: 18px !important;
-      font-weight: 800;
-      text-align: center;
-      font-family: Manrope, sans-serif;
-    }
-
-    .modal-deviation-box {
-      background: var(--red-bg);
-      border: 1px solid #f2c4c7;
-      border-radius: 10px;
-      padding: 13px 15px;
-      color: #8f2d32;
-      font-size: 11px;
-      line-height: 1.6;
-    }
-
-    .modal-deviation-box.closed {
-      background: var(--green-bg);
-      border-color: #bde5d2;
-      color: #136447;
-    }
-
-    .capa-form-box {
-      background: #fff9f9;
-      border: 1px solid #f2cfd1;
-      border-radius: 10px;
-      padding: 14px;
-      display: grid;
-      gap: 10px;
-    }
-
-    .capa-form-box input, .capa-form-box textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #e2c2c4;
-      border-radius: 7px;
-      font-size: 12px;
-      background: white;
-    }
-
-    .detail-group-title {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--blue);
-      margin-bottom: 8px;
-    }
-
-    .detail-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 13px;
-    }
-
+    .modal-body { padding: 20px 22px; overflow-y: auto; display: grid; gap: 16px; }
+    .modal-deviation-box { background: var(--red-bg); border: 1px solid #f2c4c7; border-radius: 10px; padding: 13px 15px; color: #8f2d32; font-size: 11px; line-height: 1.6; }
+    .modal-deviation-box.closed { background: var(--green-bg); border-color: #bde5d2; color: #136447; }
+    .capa-form-box { background: #fff9f9; border: 1px solid #f2cfd1; border-radius: 10px; padding: 14px; display: grid; gap: 10px; }
+    .capa-form-box input, .capa-form-box textarea { width: 100%; padding: 9px 11px; border: 1px solid #e2c2c4; border-radius: 7px; font-size: 12px; background: white; }
+    .detail-group-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--blue); margin-bottom: 8px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 13px; }
     .detail-item { font-size: 12px; }
     .detail-item.full { grid-column: 1 / -1; }
-    .detail-label {
-      display: block;
-      font-size: 10px;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
-    .detail-value {
-      color: var(--navy);
-      font-weight: 600;
-      word-break: break-word;
-    }
-    .detail-ref {
-      display: block;
-      font-size: 10px;
-      font-weight: 400;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .audit-list {
-      display: grid;
-      gap: 8px;
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 11px;
-    }
-
-    .audit-entry {
-      padding-bottom: 8px;
-      border-bottom: 1px dashed #dce4ee;
-    }
+    .detail-label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+    .detail-value { color: var(--navy); font-weight: 600; word-break: break-word; }
+    .audit-list { display: grid; gap: 8px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 11px; }
+    .audit-entry { padding-bottom: 8px; border-bottom: 1px dashed #dce4ee; }
     .audit-entry:last-child { border-bottom: 0; padding-bottom: 0; }
-
-    .modal-footer {
-      padding: 15px 22px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: #fbfcfe;
-      flex-wrap: wrap;
-    }
+    .modal-footer { padding: 15px 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fbfcfe; flex-wrap: wrap; }
 
     .toast {
       position: fixed;
@@ -2106,68 +1649,25 @@
 
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    /* ESTILOS DE IMPRESIÓN OFICIAL GCFO120 Y CALENDARIO */
+    /* ESTILOS DE IMPRESIÓN */
     @media print {
       body { background: white !important; font-size: 11px; }
-      .sidebar, .topbar, .page-heading, .filter-row, .footer, .toast, .modal-backdrop, .no-print, .readonly-banner, .excel-toolbar, .cal-legend-row, .equity-panel, .storage-schedule-card, .cert-alarm-banner {
+      .sidebar, .topbar, .page-heading, .filter-row, .footer, .toast, .modal-backdrop, .no-print, .readonly-banner, .excel-toolbar, .cal-legend-row, .equity-panel, .storage-schedule-card, .cert-alarm-banner, .auth-portal {
         display: none !important;
       }
       .main { margin-left: 0 !important; width: 100% !important; }
       .content { padding: 0 !important; max-width: 100% !important; }
       .panel { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
-      .print-only-header {
-        display: block !important;
-        margin-bottom: 14px;
-      }
-      .print-header-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 12px;
-      }
-      .print-header-table td {
-        border: 1px solid #334155 !important;
-        padding: 6px 10px !important;
-        color: #0f172a !important;
-        font-size: 10px !important;
-      }
-      .report-stats-grid {
-        grid-template-columns: repeat(4, 1fr) !important;
-        gap: 8px !important;
-        margin-bottom: 12px !important;
-      }
-      .stat-box {
-        border: 1px solid #cbd5e1 !important;
-        padding: 8px 10px !important;
-      }
-      #reportPrintTable th, #reportPrintTable td {
-        border: 1px solid #94a3b8 !important;
-        padding: 5px 6px !important;
-        font-size: 9px !important;
-        white-space: normal !important;
-      }
-      .excel-calendar-table {
-        min-width: 100% !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .cal-meta-cell select {
-        border: 0 !important;
-        background: transparent !important;
-        appearance: none !important;
-      }
-      .print-only-signatures {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr;
-        gap: 60px;
-        margin-top: 45px;
-        text-align: center;
-      }
-      .sig-line {
-        border-top: 1px solid #334155;
-        padding-top: 6px;
-        font-size: 10px;
-        color: #1e293b;
-      }
+      .print-only-header { display: block !important; margin-bottom: 14px; }
+      .print-header-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+      .print-header-table td { border: 1px solid #334155 !important; padding: 6px 10px !important; color: #0f172a !important; font-size: 10px !important; }
+      .report-stats-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; margin-bottom: 12px !important; }
+      .stat-box { border: 1px solid #cbd5e1 !important; padding: 8px 10px !important; }
+      #reportPrintTable th, #reportPrintTable td { border: 1px solid #94a3b8 !important; padding: 5px 6px !important; font-size: 9px !important; white-space: normal !important; }
+      .excel-calendar-table { min-width: 100% !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .cal-meta-cell select { border: 0 !important; background: transparent !important; appearance: none !important; }
+      .print-only-signatures { display: grid !important; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 45px; text-align: center; }
+      .sig-line { border-top: 1px solid #334155; padding-top: 6px; font-size: 10px; color: #1e293b; }
     }
 
     @media(max-width:1100px) {
@@ -2198,20 +1698,66 @@
       .config-param-label { grid-column: 1 / -1; }
       .config-na-box { grid-column: 1 / -1; }
     }
-
-    @media(max-width:420px) {
-      .kpi-grid, .report-stats-grid { gap: 9px; }
-      .kpi-card { padding: 13px; }
-      .kpi-number { font-size: 23px; }
-      .top-right { gap: 8px; }
-    }
   </style>
 </head>
 
-<body class="role-tech">
-<div class="app">
+<body class="role-operario">
 
-  <!-- DATALIST GLOBAL DE RESPONSABLES Y BANCOS -->
+<!-- =========================================================================
+     PORTAL DE ACCESO OBLIGATORIO (ADMINISTRADOR / TÉCNICOS / OPERARIOS)
+     ========================================================================= -->
+<div class="auth-portal" id="authPortal">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="auth-brand-icon">🔐</div>
+      <div>
+        <h2>CONTROL AMBIENTAL OI</h2>
+        <p>Acceso Protegido · Formato GCFO120</p>
+      </div>
+    </div>
+
+    <div class="auth-role-pills" id="authRolePresets">
+      <button type="button" class="auth-role-pill active" onclick="fillRolePreset('admin@oi.com', this)">
+        <span>🛡️</span>Administrador
+      </button>
+      <button type="button" class="auth-role-pill" onclick="fillRolePreset('tecnicos@oi.com', this)">
+        <span>🔬</span>Técnicos
+      </button>
+      <button type="button" class="auth-role-pill" onclick="fillRolePreset('operarios@oi.com', this)">
+        <span>👷</span>Operarios
+      </button>
+    </div>
+
+    <form id="loginForm">
+      <div class="auth-field">
+        <label for="loginEmail">Usuario / Correo de acceso *</label>
+        <input type="email" id="loginEmail" value="admin@oi.com" placeholder="usuario@oi.com" required autocomplete="username">
+      </div>
+
+      <div class="auth-field">
+        <label for="loginPassword">Contraseña *</label>
+        <input type="password" id="loginPassword" placeholder="Ingresa tu contraseña" required autocomplete="current-password">
+      </div>
+
+      <div class="auth-error" id="loginErrorBox"></div>
+
+      <button type="submit" class="auth-submit-btn" id="loginSubmitBtn">
+        Ingresar al Sistema →
+      </button>
+    </form>
+
+    <div class="auth-footer-note">
+      Base de datos blindada con <b>Supabase Auth + RLS</b>.<br>
+      Solo el personal autorizado del Laboratorio de Medidores puede leer o registrar datos.
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     APLICACIÓN PRINCIPAL (VISIBLE SOLO TRAS INICIAR SESIÓN)
+     ========================================================================= -->
+<div class="app" id="mainAppContainer" style="display:none;">
+
   <datalist id="staffDatalist"></datalist>
   <datalist id="benchDatalist">
     <option value="Banco 1"></option>
@@ -2239,13 +1785,13 @@
       <button class="nav-item" data-view="registro">
         <span class="nav-icon">＋</span> Registrar medición
       </button>
-      <button class="nav-item" data-view="historial">
+      <button class="nav-item tech-or-admin-only" data-view="historial">
         <span class="nav-icon">▤</span> Historial de registros
       </button>
     </nav>
 
-    <div class="nav-label">Gestión del laboratorio</div>
-    <nav class="nav-menu">
+    <div class="nav-label tech-or-admin-only">Gestión del laboratorio</div>
+    <nav class="nav-menu tech-or-admin-only">
       <button class="nav-item" data-view="ambientes">
         <span class="nav-icon">⌂</span> Ambientes
       </button>
@@ -2258,12 +1804,12 @@
       </button>
     </nav>
 
-    <div class="nav-label">Información</div>
-    <nav class="nav-menu">
+    <div class="nav-label tech-or-admin-only">Información</div>
+    <nav class="nav-menu tech-or-admin-only">
       <button class="nav-item" data-view="reportes">
         <span class="nav-icon">▥</span> Reportes GCFO120
       </button>
-      <button class="nav-item" data-view="configuracion">
+      <button class="nav-item admin-only" data-view="configuracion">
         <span class="nav-icon">⚙</span> Configuración
       </button>
     </nav>
@@ -2291,14 +1837,17 @@
           <span id="cloudStatusText">Conectando nube...</span>
         </div>
 
-        <!-- SELECTOR DE SESIÓN / PERFIL CON PIN -->
-        <button type="button" class="role-switcher-btn" id="roleSwitcherBtn" onclick="openRoleModal()" title="Cambiar perfil de acceso">
-          <div class="avatar" id="roleAvatar">TC</div>
+        <!-- PERFIL AUTENTICADO ACTUAL -->
+        <div class="session-pill" id="sessionPill">
+          <div class="avatar" id="roleAvatar">OP</div>
           <div>
-            <div class="user-name" id="roleTitleText">Técnico de Laboratorio</div>
-            <div class="user-role" id="roleSubText">Solo registro y consulta</div>
+            <div class="user-name" id="roleTitleText">Operario</div>
+            <div class="user-role" id="roleSubText">operarios@oi.com</div>
           </div>
-          <span class="role-lock-badge" id="roleBadgeText">🔒 Cambiar</span>
+        </div>
+
+        <button type="button" class="logout-btn" onclick="handleLogout()" title="Cerrar sesión y bloquear pantalla">
+          🚪 Salir
         </button>
       </div>
     </header>
@@ -2321,7 +1870,7 @@
         <div class="welcome-banner">
           <div>
             <h2>Bienvenido al sistema de control del OI</h2>
-            <p>Monitoreo integral sincronizado en la nube con factores de corrección, evaluación automática y control de responsables.</p>
+            <p>Sesión protegida con autenticación en la nube, corrección metrológica y trazabilidad GCFO120.</p>
           </div>
           <div class="banner-date">
             <div id="currentDate">--</div>
@@ -2338,14 +1887,14 @@
               <div class="cert-alarm-list" id="dashboardCertAlarmList"></div>
             </div>
           </div>
-          <div class="cert-alarm-actions">
+          <div class="cert-alarm-actions tech-or-admin-only">
             <button type="button" class="cert-alarm-btn" onclick="navigate('instrumentos')">
               Actualizar Calibración →
             </button>
           </div>
         </div>
 
-        <!-- AVISO PREVENTIVO EN ÁMBAR: FALTAN <= 5 DÍAS PARA VENCER (OCULTABLE SOLO POR HOY) -->
+        <!-- AVISO PREVENTIVO EN ÁMBAR: FALTAN <= 5 DÍAS PARA VENCER -->
         <div class="cert-alarm-banner amber" id="dashboardCertWarnBanner" role="status">
           <div class="cert-alarm-left">
             <div class="cert-alarm-icon">⏳</div>
@@ -2355,10 +1904,10 @@
             </div>
           </div>
           <div class="cert-alarm-actions">
-            <button type="button" class="cert-dismiss-btn" onclick="dismissAmberWarningForToday()" title="Oculta este aviso solo por hoy; volverá a salir mañana si no se actualiza la fecha">
+            <button type="button" class="cert-dismiss-btn" onclick="dismissAmberWarningForToday()">
               ✕ Ocultar por hoy
             </button>
-            <button type="button" class="cert-alarm-btn" onclick="navigate('instrumentos')">
+            <button type="button" class="cert-alarm-btn tech-or-admin-only" onclick="navigate('instrumentos')">
               Ir a Instrumentos →
             </button>
           </div>
@@ -2390,7 +1939,7 @@
               <span class="duty-person-name" id="dashWeeklyAlmacen">Sandro Calero</span>
             </div>
 
-            <button type="button" class="secondary-btn" style="padding:8px 12px;font-size:11px;" onclick="navigate('programacion')">
+            <button type="button" class="secondary-btn tech-or-admin-only" style="padding:8px 12px;font-size:11px;" onclick="navigate('programacion')">
               Ver programación →
             </button>
           </div>
@@ -2470,7 +2019,7 @@
                 <h3 class="panel-title">Asignación semanal y avance hoy</h3>
                 <div class="panel-subtitle" id="dashScheduleSubtitle">Cargando cronograma...</div>
               </div>
-              <button class="action-chip-btn" onclick="navigate('programacion')">Ver programación</button>
+              <button class="action-chip-btn tech-or-admin-only" onclick="navigate('programacion')">Ver programación</button>
             </div>
 
             <div class="environment-list" id="dashboardScheduleList"></div>
@@ -2483,7 +2032,7 @@
               <h3 class="panel-title">Últimos registros ingresados</h3>
               <div class="panel-subtitle">Valores corregidos con factor de certificado y estado de conformidad</div>
             </div>
-            <button class="secondary-btn" onclick="navigate('historial')">Ver historial completo →</button>
+            <button class="secondary-btn tech-or-admin-only" onclick="navigate('historial')">Ver historial completo →</button>
           </div>
 
           <div class="table-scroll">
@@ -2517,7 +2066,6 @@
           </div>
         </div>
 
-        <!-- BANNER INTELIGENTE DE TITULAR / SUPLENTE SEGÚN AMBIENTE Y CALENDARIO -->
         <div class="schedule-assign-banner" id="scheduleAssignBanner"></div>
 
         <form id="measurementForm">
@@ -2673,7 +2221,7 @@
           <div>
             <div class="eyebrow">Trazabilidad</div>
             <h1>Historial de registros</h1>
-            <p class="page-description">Consulta mediciones, audita detalles o gestiona acciones correctivas y ediciones (Supervisor).</p>
+            <p class="page-description">Consulta mediciones, audita detalles o gestiona acciones correctivas (Administrador).</p>
           </div>
           <div class="heading-actions">
             <button class="secondary-btn" onclick="syncFromSupabase(true)">↻ Actualizar nube</button>
@@ -2729,7 +2277,7 @@
             <h1>Ambientes del OI</h1>
             <p class="page-description">Áreas incluidas en el formato de verificación ambiental y sus límites vigentes.</p>
           </div>
-          <button class="secondary-btn supervisor-only" onclick="navigate('configuracion')">⚙ Editar límites</button>
+          <button class="secondary-btn admin-only" onclick="navigate('configuracion')">⚙ Editar límites</button>
         </div>
 
         <div class="environment-cards" id="environmentsCardsGrid"></div>
@@ -2743,12 +2291,11 @@
             <h1>Instrumentos, certificados y corrección</h1>
             <p class="page-description">Control de vigencia de calibración, activación del termohigrómetro por ambiente y factor de corrección.</p>
           </div>
-          <button type="submit" form="instrumentsConfigForm" class="primary-btn supervisor-only">Guardar vigencia y correcciones</button>
+          <button type="submit" form="instrumentsConfigForm" class="primary-btn admin-only">Guardar vigencia y correcciones</button>
         </div>
 
         <div class="readonly-banner">
-          <span>🔒 Estás en modo <strong>Técnico (Solo lectura)</strong>. Para activar/desactivar instrumentos o modificar fechas de calibración, cambia a perfil Supervisor.</span>
-          <button type="button" class="action-chip-btn" onclick="openRoleModal('supervisor')">Desbloquear como Supervisor</button>
+          <span>🔒 Sesión de solo lectura para configuración metrológica. Inicia sesión como <strong>Administrador</strong> para editar instrumentos.</span>
         </div>
 
         <form id="instrumentsConfigForm">
@@ -2770,12 +2317,12 @@
                 <tbody id="instrumentsTableBody"></tbody>
               </table>
             </div>
-            <div class="demo-note">ⓘ Si desactivas el instrumento en Tanque Elevado (porque no se mide temperatura ni humedad allí), no se exigirá ni se alertará por vencimiento de ese certificado.</div>
+            <div class="demo-note">ⓘ Si desactivas el instrumento en Tanque Elevado, no se exigirá ni se alertará por vencimiento de ese certificado.</div>
           </div>
         </form>
       </section>
 
-      <!-- PROGRAMACIÓN: APARTADO DE ALMACÉN + CALENDARIO MENSUAL DE CLORO -->
+      <!-- PROGRAMACIÓN -->
       <section class="view" id="view-programacion">
         <div class="page-heading">
           <div>
@@ -2790,11 +2337,9 @@
         </div>
 
         <div class="readonly-banner">
-          <span>🔒 Estás en modo <strong>Técnico (Consulta)</strong>. Inicia sesión como Supervisor para editar responsables de Almacén, sortear calendario o marcar feriados.</span>
-          <button type="button" class="action-chip-btn" onclick="openRoleModal('supervisor')">Desbloquear como Supervisor</button>
+          <span>🔒 Sesión de consulta. Inicia sesión como <strong>Administrador</strong> para editar responsables de Almacén, sortear calendario o marcar feriados.</span>
         </div>
 
-        <!-- APARTADO DEDICADO: PROGRAMACIÓN FIJA DE ALMACÉN -->
         <div class="storage-schedule-card">
           <div class="storage-schedule-head">
             <div style="display:flex;align-items:center;gap:12px;">
@@ -2802,7 +2347,7 @@
               <div>
                 <div class="eyebrow" style="color:var(--teal);margin-bottom:3px;">Control Ambiental · Área de Almacenamiento</div>
                 <h3 style="margin:0;font-family:Manrope,sans-serif;font-size:16px;color:var(--navy);">Programación de Almacén (Temperatura y Humedad)</h3>
-                <p style="margin:3px 0 0;font-size:11px;color:var(--muted);">Asignación permanente de lunes a viernes para el monitoreo ambiental del Almacén (Instrumento 221).</p>
+                <p style="margin:3px 0 0;font-size:11px;color:var(--muted);">Asignación permanente de lunes a viernes para el monitoreo ambiental del Almacén.</p>
               </div>
             </div>
             <span class="badge badge-ok" id="storageTodayStatusBadge">Verificando estado hoy...</span>
@@ -2826,16 +2371,14 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="submit" class="teal-btn supervisor-only" style="width:100%;">Guardar asignación Almacén</button>
+                <button type="submit" class="teal-btn admin-only" style="width:100%;">Guardar asignación Almacén</button>
                 <button type="button" class="secondary-btn" style="width:100%;" onclick="quickRegisterStorage()">＋ Registrar Almacén hoy</button>
               </div>
             </div>
           </form>
         </div>
 
-        <!-- APARTADO CALENDARIO MENSUAL DE CLORO RESIDUAL -->
         <div class="panel">
-          <!-- BARRA DE CONTROL DEL CALENDARIO -->
           <div class="excel-toolbar">
             <div class="excel-toolbar-group">
               <label style="font-size:11px;font-weight:700;color:var(--muted);">MES:</label>
@@ -2857,19 +2400,18 @@
               <label style="font-size:11px;font-weight:700;color:var(--muted);">AÑO:</label>
               <input type="number" id="calYearInput" min="2024" max="2035" value="2026" style="width:88px;">
 
-              <div class="supervisor-only" style="display:flex;align-items:center;gap:8px;">
+              <div class="admin-only" style="display:flex;align-items:center;gap:8px;">
                 <label style="font-size:11px;font-weight:700;color:var(--muted);">HORA:</label>
                 <input type="time" id="calTimeInput" value="08:15">
               </div>
             </div>
 
-            <div class="excel-toolbar-group supervisor-only">
+            <div class="excel-toolbar-group admin-only">
               <button type="button" class="secondary-btn" id="randomizeCalendarBtn">🎲 Sortear este mes</button>
               <button type="button" class="teal-btn" id="randomizeFullYearBtn">📅 Sortear Año Completo (Equitativo)</button>
             </div>
           </div>
 
-          <!-- ENCABEZADO DEL CUADRO ESTILO EXCEL -->
           <div class="excel-cal-header-banner">
             <h2 id="excelCalMainTitle">PROGRAMACIÓN DE MEDICIÓN DE CLORO RESIDUAL 2026</h2>
             <div class="excel-cal-month-line">MES: <span id="excelCalMonthLabel">Noviembre</span></div>
@@ -2898,10 +2440,9 @@
           <div class="cal-legend-row">
             <span><span class="cal-swatch" style="background:#facc15;"></span>Día hábil programado (Micro, Macro y Tanque elevado)</span>
             <span><span class="cal-swatch" style="background:#ef4444;"></span>Domingo / Sábado / Feriado</span>
-            <span class="supervisor-only" style="color:var(--blue);font-weight:600;">💡 Tip Supervisor: Haz clic en el número de un día hábil para marcarlo/desmarcarlo como feriado.</span>
+            <span class="admin-only" style="color:var(--blue);font-weight:600;">💡 Tip Administrador: Haz clic en el número de un día hábil para marcarlo/desmarcarlo como feriado.</span>
           </div>
 
-          <!-- RESUMEN DE EQUIDAD ANUAL DE SEMANAS -->
           <div class="equity-panel" id="annualEquityPanel">
             <div class="equity-header">
               <h4>📊 Balance de Equidad Anual <span id="equityYearLabel">2026</span> (Semanas completas asignadas en los 12 meses)</h4>
@@ -2940,7 +2481,6 @@
             <input type="text" id="repRespFilter" list="staffDatalist" placeholder="Filtrar por responsable...">
           </div>
 
-          <!-- ENCABEZADO SOLO VISIBLE AL IMPRIMIR -->
           <div class="print-only-header">
             <table class="print-header-table">
               <tr>
@@ -2960,7 +2500,6 @@
             </table>
           </div>
 
-          <!-- RESUMEN ESTADÍSTICO -->
           <div class="report-stats-grid" id="reportStatsGrid"></div>
 
           <div class="table-scroll">
@@ -2985,7 +2524,6 @@
             </table>
           </div>
 
-          <!-- FIRMAS SOLO VISIBLES AL IMPRIMIR -->
           <div class="print-only-signatures">
             <div>
               <div style="height:45px;"></div>
@@ -2993,14 +2531,14 @@
             </div>
             <div>
               <div style="height:45px;"></div>
-              <div class="sig-line"><strong>Revisado por (Jefe / Supervisor del OI)</strong><br>Firma y Sello</div>
+              <div class="sig-line"><strong>Revisado por (Jefe / Administrador del OI)</strong><br>Firma y Sello</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- CONFIGURACION -->
-      <section class="view" id="view-configuracion">
+      <!-- CONFIGURACION (EXCLUSIVO ADMINISTRADOR) -->
+      <section class="view admin-only" id="view-configuracion">
         <div class="page-heading">
           <div>
             <div class="eyebrow">Administración del sistema</div>
@@ -3009,27 +2547,21 @@
               Administra los rangos aceptables por ambiente, activa o desactiva Temperatura/Humedad en Tanque Elevado, tolerancia de cloro y catálogo de técnicos.
             </p>
           </div>
-          <div class="heading-actions supervisor-only">
+          <div class="heading-actions">
             <button type="button" class="secondary-btn" id="restoreDefaultsBtn">↺ Restaurar predeterminados</button>
             <button type="submit" form="criteriaConfigForm" class="primary-btn">Guardar criterios</button>
           </div>
         </div>
 
-        <div class="readonly-banner">
-          <span>🔒 Estás en modo <strong>Técnico (Solo lectura)</strong>. Inicia sesión como Supervisor para editar rangos, activar/desactivar variables en Tanque Elevado, tolerancia o PIN.</span>
-          <button type="button" class="action-chip-btn" onclick="openRoleModal('supervisor')">Desbloquear como Supervisor</button>
-        </div>
-
         <form id="criteriaConfigForm">
           <div class="config-cards" id="configCardsContainer"></div>
 
-          <div class="form-actions supervisor-only" style="margin-top: 20px;">
+          <div class="form-actions" style="margin-top: 20px;">
             <button type="button" class="secondary-btn" onclick="renderConfigForm()">Descartar cambios sin guardar</button>
             <button type="submit" class="primary-btn">Guardar criterios en la nube</button>
           </div>
         </form>
 
-        <!-- TOLERANCIA DE INCREMENTO DE CLORO SIN DOSIFICACIÓN -->
         <div class="config-section-header">
           <h2>Control de coherencia de cloro residual</h2>
           <p>Define el incremento máximo permitido (mg/L) respecto a la medición anterior sin haber registrado dosificación de hipoclorito.</p>
@@ -3040,42 +2572,23 @@
             <div class="field" style="flex:1;min-width:230px;">
               <label for="chlorineToleranceInput">Tolerancia de subida sin hipoclorito (mg/L)</label>
               <div class="tolerance-stepper-box">
-                <button type="button" class="step-btn supervisor-only" onclick="adjustChlorineTolerance(-0.05)" title="Bajar 0.05 mg/L">−</button>
+                <button type="button" class="step-btn" onclick="adjustChlorineTolerance(-0.05)">−</button>
                 <input type="number" id="chlorineToleranceInput" step="0.01" min="0" max="2" value="0.15" style="text-align:center;font-weight:800;color:var(--navy);" required>
-                <button type="button" class="step-btn supervisor-only" onclick="adjustChlorineTolerance(0.05)" title="Subir 0.05 mg/L">＋</button>
+                <button type="button" class="step-btn" onclick="adjustChlorineTolerance(0.05)">＋</button>
               </div>
-              <small>Ejemplo: En <b>0.15 mg/L</b>, si ayer marcó 3.80 mg/L, hoy permite hasta 3.95 mg/L sin dosis; valores mayores exigirán ingresar hipoclorito (mL).</small>
+              <small>Ejemplo: En <b>0.15 mg/L</b>, si ayer marcó 3.80 mg/L, hoy permite hasta 3.95 mg/L sin dosis.</small>
             </div>
-            <button type="submit" class="primary-btn supervisor-only">Guardar tolerancia</button>
+            <button type="submit" class="primary-btn">Guardar tolerancia</button>
           </form>
         </div>
 
-        <!-- SEGURIDAD Y PIN DE SUPERVISOR -->
-        <div class="supervisor-only">
-          <div class="config-section-header">
-            <h2>Seguridad y PIN de Supervisor</h2>
-            <p>Cambia el código PIN de 4 a 8 dígitos requerido para activar el perfil Supervisor.</p>
-          </div>
-
-          <div class="panel" style="max-width:520px;">
-            <form id="changePinForm" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
-              <div class="field" style="flex:1;min-width:180px;">
-                <label for="newSupervisorPinInput">Nuevo PIN de Supervisor *</label>
-                <input type="password" id="newSupervisorPinInput" inputmode="numeric" minlength="4" maxlength="8" placeholder="4 a 8 dígitos" required>
-              </div>
-              <button type="submit" class="primary-btn">Actualizar PIN</button>
-            </form>
-          </div>
-        </div>
-
-        <!-- CATÁLOGO DE TÉCNICOS / RESPONSABLES CON CORREO OUTLOOK -->
         <div class="config-section-header">
           <h2>Catálogo de técnicos y correos Outlook (Recordatorios 8:00 AM)</h2>
-          <p>Registra el correo corporativo Outlook de cada técnico para los recordatorios automáticos de Titular, Suplente y Almacén.</p>
+          <p>Registra el correo corporativo Outlook de cada técnico para los recordatorios automáticos.</p>
         </div>
 
         <div class="panel">
-          <div class="supervisor-only" style="display:flex;gap:10px;max-width:740px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;gap:10px;max-width:740px;flex-wrap:wrap;margin-bottom:10px;">
             <input type="text" id="newStaffInput" placeholder="Nombre completo del técnico..." style="flex:1.2;min-width:190px;padding:10px 12px;border:1px solid #dfe6ee;border-radius:8px;font-size:12px;">
             <input type="email" id="newStaffEmailInput" placeholder="correo@empresa.com" style="flex:1.2;min-width:200px;padding:10px 12px;border:1px solid #dfe6ee;border-radius:8px;font-size:12px;">
             <button type="button" class="primary-btn" id="addStaffBtn">＋ Agregar / Actualizar técnico</button>
@@ -3083,10 +2596,9 @@
           <div class="staff-chips" id="staffChipsContainer"></div>
         </div>
 
-        <!-- SECCIÓN DE RESPALDO JSON -->
         <div class="config-section-header">
           <h2>Respaldo de seguridad de la base (JSON)</h2>
-          <p>Exporta una copia íntegra de tus registros, cronogramas mensuales, programación de Almacén, catálogo de personal y límites configurados.</p>
+          <p>Exporta una copia íntegra de tus registros, cronogramas mensuales y configuración.</p>
         </div>
 
         <div class="backup-grid">
@@ -3108,11 +2620,11 @@
 
             <div class="backup-actions">
               <button type="button" class="primary-btn" id="exportJsonBtn">↓ Descargar respaldo JSON</button>
-              <button type="button" class="danger-btn supervisor-only" id="clearRecordsBtn">Vaciar historial</button>
+              <button type="button" class="danger-btn" id="clearRecordsBtn">Vaciar historial</button>
             </div>
           </div>
 
-          <div class="backup-card supervisor-only">
+          <div class="backup-card">
             <div>
               <div class="backup-card-top">
                 <div class="backup-icon icon-green">↑</div>
@@ -3124,14 +2636,8 @@
             </div>
 
             <div class="import-mode-row">
-              <label>
-                <input type="radio" name="importMode" value="merge" checked>
-                Combinar (agregar sin duplicar)
-              </label>
-              <label>
-                <input type="radio" name="importMode" value="replace">
-                Reemplazar toda la base actual
-              </label>
+              <label><input type="radio" name="importMode" value="merge" checked> Combinar (agregar sin duplicar)</label>
+              <label><input type="radio" name="importMode" value="replace"> Reemplazar toda la base actual</label>
             </div>
 
             <div class="backup-actions">
@@ -3143,58 +2649,13 @@
       </section>
 
       <div class="footer">
-        Sistema de Verificación de las Condiciones Ambientales del OI · Formato de referencia GCFO120 Rev. 4 · Conectado a Supabase
+        Sistema de Verificación de las Condiciones Ambientales del OI · Formato de referencia GCFO120 Rev. 4 · Protegido con Supabase Auth + RLS
       </div>
     </div>
   </main>
 </div>
 
-<!-- MODAL DE SELECTOR DE SESIÓN / PERFIL CON PIN -->
-<div class="modal-backdrop" id="roleModal" aria-hidden="true">
-  <div class="modal-card compact" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
-    <div class="modal-header">
-      <h3 id="roleModalTitle">Seleccionar perfil de sesión</h3>
-      <button type="button" class="modal-close" onclick="closeRoleModal()" title="Cerrar">✕</button>
-    </div>
-    <form id="roleSwitchForm">
-      <div class="modal-body">
-        <div class="role-option-card selected" id="optCardTech" onclick="selectRoleChoice('tech')">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:var(--navy);font-size:13px;">👷 Técnico de Laboratorio</strong>
-            <span class="badge badge-neutral">Sin PIN</span>
-          </div>
-          <p style="font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.5;">
-            Permite registrar mediciones, ver dashboard, consultar historial e imprimir reportes GCFO120.
-          </p>
-        </div>
-
-        <div class="role-option-card" id="optCardSup" onclick="selectRoleChoice('supervisor')">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:var(--green);font-size:13px;">🛡️ Supervisor / Jefe de OI</strong>
-            <span class="badge badge-ok">Requiere PIN</span>
-          </div>
-          <p style="font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.5;">
-            Habilita sorteo mensual/anual de calendario, edición auditada, eliminación de registros, cierre de acciones correctivas y edición de límites.
-          </p>
-        </div>
-
-        <div id="supervisorPinContainer" style="display:none;">
-          <div class="field">
-            <label for="supervisorPinInput">Ingresa PIN de Supervisor *</label>
-            <input type="password" id="supervisorPinInput" class="pin-input-box" inputmode="numeric" maxlength="8" placeholder="••••">
-            <small>PIN inicial por defecto: <b>1234</b> (puedes cambiarlo en Configuración).</small>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="secondary-btn" onclick="closeRoleModal()">Cancelar</button>
-        <button type="submit" class="primary-btn" id="confirmRoleBtn">Activar perfil</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- MODAL DE DETALLE, ACCIÓN CORRECTIVA, EDICIÓN Y AUDIT TRAIL -->
+<!-- MODAL DE DETALLE Y ACCIÓN CORRECTIVA -->
 <div class="modal-backdrop" id="detailModal" aria-hidden="true">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-header">
@@ -3218,7 +2679,7 @@
   const SUPABASE_KEY = 'sb_publishable_5BnPhTWujfYusbB1S1TSTA_fin5obZp';
   const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
-  const LOCAL_STORAGE_KEY = 'oi_gcfo120_cache_v1';
+  const LOCAL_STORAGE_KEY = 'oi_gcfo120_cache_v2';
   const AMBER_DISMISS_KEY = 'oi_amber_cert_dismissed_date';
   const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const DAYS_ES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -3234,7 +2695,6 @@
   ];
 
   const DEFAULT_CONFIG = {
-    supervisorPin: '1234',
     chlorineTolerance: 0.15,
     storageSchedule: {
       titular: 'Sandro Calero',
@@ -3307,8 +2767,8 @@
   };
 
   let appState = {
-    role: 'tech',
-    selectedRoleChoice: 'tech',
+    role: 'operario', // 'admin' | 'tecnico' | 'operario'
+    userEmail: '',
     staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
     schedules: {},
@@ -3325,7 +2785,105 @@
   }
 
   // =========================================================================
-  // 2. UTILIDADES DE FECHA Y FORMATEO
+  // 2. GESTIÓN DEL PORTAL DE AUTENTICACIÓN Y ROLES
+  // =========================================================================
+  function fillRolePreset(email, btnEl) {
+    document.getElementById('loginEmail').value = email;
+    document.querySelectorAll('.auth-role-pill').forEach(p => p.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    document.getElementById('loginPassword').focus();
+  }
+
+  function detectRoleFromEmail(email) {
+    const clean = (email || '').toLowerCase().trim();
+    if (clean.includes('admin') || clean.includes('supervisor') || clean.includes('jefe')) {
+      return 'admin';
+    }
+    if (clean.includes('tecnico') || clean.includes('lab')) {
+      return 'tecnico';
+    }
+    return 'operario';
+  }
+
+  function applySessionRoleUI(user) {
+    const email = user?.email || '';
+    const role = detectRoleFromEmail(email);
+    appState.role = role;
+    appState.userEmail = email;
+
+    document.body.classList.remove('role-admin', 'role-tecnico', 'role-operario');
+    document.body.classList.add('role-' + role);
+
+    const pill = document.getElementById('sessionPill');
+    pill.classList.remove('is-admin', 'is-operario');
+
+    if (role === 'admin') {
+      pill.classList.add('is-admin');
+      document.getElementById('roleAvatar').textContent = 'AD';
+      document.getElementById('roleTitleText').textContent = 'Administrador OI';
+    } else if (role === 'tecnico') {
+      document.getElementById('roleAvatar').textContent = 'TC';
+      document.getElementById('roleTitleText').textContent = 'Técnico de Laboratorio';
+    } else {
+      pill.classList.add('is-operario');
+      document.getElementById('roleAvatar').textContent = 'OP';
+      document.getElementById('roleTitleText').textContent = 'Operario de Planta';
+    }
+    document.getElementById('roleSubText').textContent = email;
+
+    // Mostrar app y ocultar portal
+    document.getElementById('authPortal').classList.add('hidden');
+    document.getElementById('mainAppContainer').style.display = 'flex';
+  }
+
+  function lockPortalUI() {
+    document.getElementById('mainAppContainer').style.display = 'none';
+    document.getElementById('authPortal').classList.remove('hidden');
+    document.getElementById('loginPassword').value = '';
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errBox = document.getElementById('loginErrorBox');
+    const btn = document.getElementById('loginSubmitBtn');
+
+    errBox.classList.remove('show');
+    btn.disabled = true;
+    btn.textContent = 'Verificando credenciales...';
+
+    try {
+      if (!supabaseClient) throw new Error('SDK de Supabase no cargado.');
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+
+      applySessionRoleUI(data.user);
+      navigate('dashboard');
+      await syncFromSupabase(false);
+      showToast(`🔓 Bienvenido (${appState.role.toUpperCase()}): ${email}`);
+    } catch (err) {
+      errBox.textContent = '❌ Acceso denegado: Usuario o contraseña incorrectos (' + (err.message || 'Error de autenticación') + ').';
+      errBox.classList.add('show');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Ingresar al Sistema →';
+    }
+  });
+
+  async function handleLogout() {
+    if (supabaseClient) {
+      await supabaseClient.auth.signOut();
+    }
+    appState.records = [];
+    appState.schedules = {};
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    lockPortalUI();
+    showToast('🔒 Sesión cerrada y portal bloqueado.');
+  }
+
+  // =========================================================================
+  // 3. UTILIDADES DE FECHA Y FORMATEO
   // =========================================================================
   function getTodayISO() {
     const now = new Date();
@@ -3395,30 +2953,11 @@
     } catch (e) {}
   }
 
-  function loadLocalCache() {
-    try {
-      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed.staff && parsed.staff.length) appState.staff = parsed.staff;
-      if (parsed.config) {
-        appState.config = Object.assign({}, DEFAULT_CONFIG, parsed.config);
-        appState.config.environments = normalizeEnvironmentsConfig(parsed.config.environments);
-      }
-      if (parsed.schedules) appState.schedules = parsed.schedules;
-      if (parsed.records) appState.records = parsed.records;
-    } catch (e) {}
-  }
-
   // =========================================================================
-  // 3. SINCRONIZACIÓN BIDIRECCIONAL CON SUPABASE
+  // 4. SINCRONIZACIÓN BIDIRECCIONAL CON SUPABASE (SOLO SESIÓN AUTENTICADA)
   // =========================================================================
   async function syncFromSupabase(manual = false) {
-    if (!supabaseClient) {
-      setCloudStatus('offline', 'Modo local (sin SDK)');
-      renderAll();
-      return;
-    }
+    if (!supabaseClient) return;
 
     setCloudStatus('syncing', 'Sincronizando nube...');
     try {
@@ -3471,14 +3010,13 @@
       if (medData) appState.records = medData;
 
       saveLocalCache();
-      setCloudStatus('ok', 'Supabase sincronizado');
+      setCloudStatus('ok', 'Supabase blindado');
       renderAll();
       if (manual) showToast('☁️ Datos actualizados desde Supabase.');
     } catch (err) {
       console.error('Error sincronizando Supabase:', err);
-      setCloudStatus('offline', 'Modo local (revisar conexión)');
-      renderAll();
-      if (manual) showToast('⚠️ No se pudo conectar a Supabase: ' + (err.message || 'Error de red'));
+      setCloudStatus('offline', 'Error de sesión/red');
+      if (manual) showToast('⚠️ No se pudo leer Supabase: ' + (err.message || 'Verifica tu sesión'));
     }
   }
 
@@ -3499,7 +3037,7 @@
       setCloudStatus('offline', 'Error guardando config');
       showToast('⚠️ Error al guardar configuración en la nube.');
     } else {
-      setCloudStatus('ok', 'Supabase sincronizado');
+      setCloudStatus('ok', 'Supabase blindado');
     }
   }
 
@@ -3516,7 +3054,7 @@
       console.error(error);
       setCloudStatus('offline', 'Error guardando turno');
     } else {
-      setCloudStatus('ok', 'Supabase sincronizado');
+      setCloudStatus('ok', 'Supabase blindado');
     }
   }
 
@@ -3533,12 +3071,12 @@
       console.error(error);
       setCloudStatus('offline', 'Error en cronograma');
     } else {
-      setCloudStatus('ok', 'Supabase sincronizado');
+      setCloudStatus('ok', 'Supabase blindado');
     }
   }
 
   // =========================================================================
-  // 4. LÓGICA DE EVALUACIÓN METROLÓGICA Y CONFORMIDAD
+  // 5. LÓGICA DE EVALUACIÓN METROLÓGICA Y CONFORMIDAD
   // =========================================================================
   function evaluateRecord(rec) {
     const envCfg = appState.config.environments[rec.environment];
@@ -3572,10 +3110,7 @@
       }
     }
 
-    return {
-      compliant: issues.length === 0,
-      issues
-    };
+    return { compliant: issues.length === 0, issues };
   }
 
   function getCertificateStatus(nextCalDateISO) {
@@ -3584,35 +3119,21 @@
     const nextDate = parseISODate(nextCalDateISO);
     const diffDays = Math.ceil((nextDate - today) / (1000 * 60 * 60 * 24));
 
-    if (diffDays < 0) {
-      return { status: 'expired', daysLeft: diffDays, label: `Vencido hace ${Math.abs(diffDays)} d` };
-    }
-    if (diffDays <= 5) {
-      return { status: 'warning', daysLeft: diffDays, label: `Vence en ${diffDays} d` };
-    }
+    if (diffDays < 0) return { status: 'expired', daysLeft: diffDays, label: `Vencido hace ${Math.abs(diffDays)} d` };
+    if (diffDays <= 5) return { status: 'warning', daysLeft: diffDays, label: `Vence en ${diffDays} d` };
     return { status: 'ok', daysLeft: diffDays, label: `Vigente (${diffDays} d)` };
   }
 
   function getDutyForDateAndEnv(dateISO, envName) {
     if (envName === 'Almacén') {
       const st = appState.config.storageSchedule || DEFAULT_CONFIG.storageSchedule;
-      return {
-        titular: st.titular || 'Sandro Calero',
-        suplente: st.suplente || 'Inés Apaza',
-        hora: st.time || '08:15',
-        isStorage: true
-      };
+      return { titular: st.titular || 'Sandro Calero', suplente: st.suplente || 'Inés Apaza', hora: st.time || '08:15', isStorage: true };
     }
 
     const anchor = getSundayAnchor(dateISO);
     const found = appState.schedules[anchor];
     if (found) {
-      return {
-        titular: found.titular,
-        suplente: found.suplente,
-        hora: found.hora_programada || '08:15',
-        isStorage: false
-      };
+      return { titular: found.titular, suplente: found.suplente, hora: found.hora_programada || '08:15', isStorage: false };
     }
 
     const staffNames = appState.staff.map(s => s.nombre);
@@ -3621,18 +3142,22 @@
     const weekIdx = Math.floor(d.getTime() / (7 * 24 * 60 * 60 * 1000));
     const idx1 = Math.abs(weekIdx) % staffNames.length;
     const idx2 = (idx1 + 1) % staffNames.length;
-    return {
-      titular: staffNames[idx1],
-      suplente: staffNames[idx2],
-      hora: '08:15',
-      isStorage: false
-    };
+    return { titular: staffNames[idx1], suplente: staffNames[idx2], hora: '08:15', isStorage: false };
   }
 
   // =========================================================================
-  // 5. NAVEGACIÓN, PERFIL DE SUPERVISOR Y RELOJ
+  // 6. NAVEGACIÓN Y RELOJ
   // =========================================================================
   function navigate(viewId) {
+    if (appState.role !== 'admin' && viewId === 'configuracion') {
+      showToast('🔒 Solo el Administrador puede acceder a Configuración.');
+      return;
+    }
+    if (appState.role === 'operario' && !['dashboard', 'registro'].includes(viewId)) {
+      showToast('🔒 Acceso restringido para perfil Operario.');
+      return;
+    }
+
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
 
@@ -3668,79 +3193,17 @@
     const now = new Date();
     const dateEl = document.getElementById('currentDate');
     const timeEl = document.getElementById('currentTime');
-    if (dateEl) {
-      dateEl.textContent = `${DAYS_ES[now.getDay()]}, ${now.getDate()} de ${MONTHS_ES[now.getMonth()].toLowerCase()} de ${now.getFullYear()}`;
-    }
-    if (timeEl) {
-      timeEl.textContent = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-    }
+    if (dateEl) dateEl.textContent = `${DAYS_ES[now.getDay()]}, ${now.getDate()} de ${MONTHS_ES[now.getMonth()].toLowerCase()} de ${now.getFullYear()}`;
+    if (timeEl) timeEl.textContent = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
   }
-
-  function applyRoleUI() {
-    const isSup = appState.role === 'supervisor';
-    document.body.classList.toggle('role-supervisor', isSup);
-    document.body.classList.toggle('role-tech', !isSup);
-
-    const btn = document.getElementById('roleSwitcherBtn');
-    btn.classList.toggle('is-supervisor', isSup);
-    document.getElementById('roleAvatar').textContent = isSup ? 'SP' : 'TC';
-    document.getElementById('roleTitleText').textContent = isSup ? 'Supervisor / Jefe OI' : 'Técnico de Laboratorio';
-    document.getElementById('roleSubText').textContent = isSup ? 'Control total habilitado' : 'Solo registro y consulta';
-    document.getElementById('roleBadgeText').textContent = isSup ? '🔓 Activo' : '🔒 Cambiar';
-
-    renderInstrumentsTable();
-    renderProgramacionView();
-    renderConfigView();
-  }
-
-  function openRoleModal(preselect) {
-    selectRoleChoice(preselect || appState.role);
-    document.getElementById('supervisorPinInput').value = '';
-    document.getElementById('roleModal').classList.add('open');
-  }
-
-  function closeRoleModal() {
-    document.getElementById('roleModal').classList.remove('open');
-  }
-
-  function selectRoleChoice(choice) {
-    appState.selectedRoleChoice = choice;
-    document.getElementById('optCardTech').classList.toggle('selected', choice === 'tech');
-    document.getElementById('optCardSup').classList.toggle('selected', choice === 'supervisor');
-    document.getElementById('optCardSup').classList.toggle('sup', choice === 'supervisor');
-    document.getElementById('supervisorPinContainer').style.display = choice === 'supervisor' ? 'block' : 'none';
-  }
-
-  document.getElementById('roleSwitchForm').addEventListener('submit', e => {
-    e.preventDefault();
-    if (appState.selectedRoleChoice === 'tech') {
-      appState.role = 'tech';
-      applyRoleUI();
-      closeRoleModal();
-      showToast('Perfil cambiado a Técnico de Laboratorio.');
-      return;
-    }
-
-    const entered = document.getElementById('supervisorPinInput').value.trim();
-    const validPin = String(appState.config.supervisorPin || '1234');
-    if (entered !== validPin) {
-      showToast('❌ PIN de Supervisor incorrecto.');
-      return;
-    }
-
-    appState.role = 'supervisor';
-    applyRoleUI();
-    closeRoleModal();
-    showToast('🛡️ Perfil Supervisor desbloqueado.');
-  });
 
   // =========================================================================
-  // 6. RENDERIZADO DE DASHBOARD Y ALARMAS DE CERTIFICADOS
+  // 7. DASHBOARD Y ALARMAS DE CERTIFICADOS
   // =========================================================================
   function dismissAmberWarningForToday() {
     localStorage.setItem(AMBER_DISMISS_KEY, getTodayISO());
     document.getElementById('dashboardCertWarnBanner').classList.remove('show');
-    showToast('Aviso preventivo ocultado por hoy. Volverá a mostrarse mañana.');
+    showToast('Aviso preventivo ocultado por hoy.');
   }
 
   function renderDashboard() {
@@ -3754,7 +3217,7 @@
 
     envs.forEach(env => {
       const cfg = appState.config.environments[env];
-      if (cfg.hasEnv === false) return; // Ignorar instrumentos desactivados
+      if (cfg.hasEnv === false) return;
       activeInstCount++;
       const st = getCertificateStatus(cfg.nextCalDate);
       if (st.status === 'expired') {
@@ -4015,7 +3478,7 @@
   }
 
   // =========================================================================
-  // 7. FORMULARIO DE REGISTRO Y GUARDADO EN SUPABASE
+  // 8. FORMULARIO DE REGISTRO Y GUARDADO EN SUPABASE
   // =========================================================================
   function quickRegisterEnv(env) {
     navigate('registro');
@@ -4053,7 +3516,6 @@
     const hasEnv = cfg.hasEnv !== false;
     const duty = getDutyForDateAndEnv(dateISO, env);
 
-    // Autocompletar instrumentos y responsables
     document.getElementById('environmentInstrument').value = hasEnv ? (cfg.envInstrument || '') : '';
     document.getElementById('environmentCertificate').value = hasEnv ? (cfg.certificate || '') : '';
     document.getElementById('waterInstrument').value = cfg.hasWater ? (cfg.waterInstrument || '') : '';
@@ -4063,19 +3525,17 @@
       document.getElementById('waterResponsible').value = cfg.hasWater ? duty.titular : '';
     }
 
-    // Banner informativo de turno
     banner.className = 'schedule-assign-banner show' + (env === 'Almacén' ? ' storage-mode' : '') + (!isWorkday(dateISO) ? ' holiday' : '');
     banner.innerHTML = `
       <div>
         <strong>${env === 'Almacén' ? '▣ Turno Fijo Almacén:' : '📋 Turno Semanal Asignado:'}</strong>
         Titular: <b>${duty.titular}</b> · Suplente: <b>${duty.suplente}</b> · Hora ref: <b>${duty.hora}</b>
-        ${!hasEnv ? '<br><span style="color:var(--teal);font-weight:700;">ℹ️ Temperatura, Humedad e instrumento ambiental desactivados por Supervisor para este ambiente.</span>' : ''}
+        ${!hasEnv ? '<br><span style="color:var(--teal);font-weight:700;">ℹ️ Temperatura, Humedad e instrumento ambiental desactivados para este ambiente.</span>' : ''}
         ${!isWorkday(dateISO) ? '<br><span style="font-weight:700;">⚠️ Nota: La fecha seleccionada figura como fin de semana o feriado.</span>' : ''}
       </div>
       ${duty.suplente ? `<button type="button" class="action-chip-btn" onclick="applySubstitute('${duty.suplente.replace(/'/g, "\\'")}')">Usar Suplente (${duty.suplente})</button>` : ''}
     `;
 
-    // Mostrar u ocultar campos ambientales según interruptor
     document.getElementById('envInstrumentField').style.display = hasEnv ? 'flex' : 'none';
     document.getElementById('envCertificateField').style.display = hasEnv ? 'flex' : 'none';
     envSec.style.display = hasEnv ? 'block' : 'none';
@@ -4089,12 +3549,10 @@
       document.getElementById('environmentObservation').value = '';
     }
 
-    // Mostrar u ocultar sección de agua
     waterSec.style.display = cfg.hasWater ? 'block' : 'none';
     document.getElementById('chlorine').required = cfg.hasWater;
     document.getElementById('waterResponsible').required = cfg.hasWater && !hasEnv;
 
-    // Pistas de rango
     if (hasEnv) {
       document.getElementById('envCriteriaBadge').textContent = `T: ${cfg.tempMin}–${cfg.tempMax} °C | H: ${cfg.humMin}–${cfg.humMax} %`;
       document.getElementById('tempHint').textContent = `Rango: ${cfg.tempMin} – ${cfg.tempMax} °C`;
@@ -4114,13 +3572,12 @@
       ${cfg.hasWater ? `• Cloro residual: <b>${cfg.chlorineMin} a ${cfg.chlorineMax} mg/L</b>` : '• Calidad de agua: <b>No aplica</b>'}
     `;
 
-    // Alerta de certificado vencido en formulario (solo si el instrumento está activo)
     const certAlert = document.getElementById('certExpiryAlert');
     if (hasEnv) {
       const certSt = getCertificateStatus(cfg.nextCalDate);
       if (certSt.status === 'expired') {
         certAlert.className = 'live-alert show fail';
-        certAlert.innerHTML = `🚨 <strong>Atención Metrológica:</strong> El certificado <b>${cfg.certificate}</b> del instrumento <b>${cfg.envInstrument}</b> venció el <b>${formatDateDisplay(cfg.nextCalDate)}</b>. Informa al Supervisor.`;
+        certAlert.innerHTML = `🚨 <strong>Atención Metrológica:</strong> El certificado <b>${cfg.certificate}</b> del instrumento <b>${cfg.envInstrument}</b> venció el <b>${formatDateDisplay(cfg.nextCalDate)}</b>.`;
       } else if (certSt.status === 'warning') {
         certAlert.className = 'live-alert show warn';
         certAlert.innerHTML = `⏳ <strong>Aviso Preventivo:</strong> El certificado <b>${cfg.certificate}</b> vencerá en <b>${certSt.daysLeft} día(s)</b> (${formatDateDisplay(cfg.nextCalDate)}).`;
@@ -4137,12 +3594,8 @@
   function applySubstitute(subName) {
     const env = document.getElementById('environment').value;
     const cfg = env ? appState.config.environments[env] : null;
-    if (!cfg || cfg.hasEnv !== false) {
-      document.getElementById('environmentResponsible').value = subName;
-    }
-    if (cfg && cfg.hasWater) {
-      document.getElementById('waterResponsible').value = subName;
-    }
+    if (!cfg || cfg.hasEnv !== false) document.getElementById('environmentResponsible').value = subName;
+    if (cfg && cfg.hasWater) document.getElementById('waterResponsible').value = subName;
     showToast(`Responsable cambiado al suplente: ${subName}`);
   }
 
@@ -4277,7 +3730,7 @@
     const duty = getDutyForDateAndEnv(dateISO, env);
 
     const waterResp = cfg.hasWater ? document.getElementById('waterResponsible').value.trim() : '';
-    const envResp = hasEnv ? document.getElementById('environmentResponsible').value.trim() : (waterResp || duty.titular || 'Técnico OI');
+    const envResp = hasEnv ? document.getElementById('environmentResponsible').value.trim() : (waterResp || duty.titular || 'Operario OI');
 
     const recordObj = {
       id: Date.now(),
@@ -4314,7 +3767,7 @@
         setCloudStatus('syncing', 'Guardando registro...');
         const { error } = await supabaseClient.from('mediciones').insert([recordObj]);
         if (error) throw error;
-        setCloudStatus('ok', 'Supabase sincronizado');
+        setCloudStatus('ok', 'Supabase blindado');
       }
 
       appState.records.unshift(recordObj);
@@ -4324,8 +3777,8 @@
       navigate('dashboard');
     } catch (err) {
       console.error('Error guardando medición en Supabase:', err);
-      setCloudStatus('offline', 'Error al guardar en nube');
-      alert('⚠️ No se pudo guardar en Supabase: ' + (err.message || JSON.stringify(err)) + '\n\nVerifica en Supabase > Table Editor que el RLS esté deshabilitado en la tabla mediciones.');
+      setCloudStatus('offline', 'Error al guardar');
+      alert('⚠️ Error al guardar en Supabase: ' + (err.message || JSON.stringify(err)));
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Guardar registro';
@@ -4333,7 +3786,7 @@
   });
 
   // =========================================================================
-  // 8. HISTORIAL, DETALLE, ACCIONES CORRECTIVAS (CAPA) Y EDICIÓN AUDITADA
+  // 9. HISTORIAL, DETALLE Y ACCIONES CORRECTIVAS (ADMINISTRADOR)
   // =========================================================================
   function getFilteredHistory() {
     const q = document.getElementById('searchHistory').value.toLowerCase().trim();
@@ -4400,7 +3853,7 @@
     const rec = appState.records.find(r => r.id === id);
     if (!rec) return;
     const ev = evaluateRecord(rec);
-    const isSup = appState.role === 'supervisor';
+    const isAdmin = appState.role === 'admin';
     const hasTemp = rec.temperature !== null && rec.temperature !== '' && rec.temperature !== undefined;
     const hasHum = rec.humidity !== null && rec.humidity !== '' && rec.humidity !== undefined;
 
@@ -4426,32 +3879,17 @@
             <strong>⚠️ Desviación Detectada (Abierta):</strong><br>
             • ${ev.issues.join('<br>• ')}
           </div>
-          ${isSup ? `
+          ${isAdmin ? `
             <div class="capa-form-box">
-              <strong style="color:var(--red);font-size:12px;">Cerrar Acción Correctiva (Supervisor)</strong>
+              <strong style="color:var(--red);font-size:12px;">Cerrar Acción Correctiva (Administrador)</strong>
               <textarea id="capaActionInput" rows="2" placeholder="Describe la acción correctiva aplicada..."></textarea>
-              <input type="text" id="capaClosedByInput" placeholder="Nombre del Supervisor que aprueba el cierre" value="Supervisor OI">
+              <input type="text" id="capaClosedByInput" placeholder="Nombre del Administrador que aprueba el cierre" value="Administrador OI">
               <button type="button" class="primary-btn" onclick="saveCapaClosure(${rec.id})">Guardar cierre de desviación</button>
             </div>
           ` : ''}
         `;
       }
     }
-
-    const editHistory = Array.isArray(rec.edit_history) ? rec.edit_history : [];
-    const auditHtml = editHistory.length > 0 ? `
-      <div>
-        <div class="detail-group-title">Historial de Auditoría (Ediciones)</div>
-        <div class="audit-list">
-          ${editHistory.map(h => `
-            <div class="audit-entry">
-              <strong>${h.date}</strong> · ${h.reason}<br>
-              <span style="color:var(--muted)">${h.changes}</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    ` : '';
 
     document.getElementById('modalBody').innerHTML = `
       ${deviationHtml}
@@ -4478,13 +3916,11 @@
           </div>
         </div>
       ` : ''}
-
-      ${auditHtml}
     `;
 
     document.getElementById('modalFooter').innerHTML = `
       <div>
-        ${isSup ? `<button type="button" class="danger-btn" onclick="deleteRecord(${rec.id})">Eliminar registro</button>` : ''}
+        ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteRecord(${rec.id})">Eliminar registro</button>` : ''}
       </div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="secondary-btn" onclick="closeDetailModal()">Cerrar</button>
@@ -4502,32 +3938,21 @@
     const rec = appState.records.find(r => r.id === id);
     if (!rec) return;
     const action = document.getElementById('capaActionInput').value.trim();
-    const closedBy = document.getElementById('capaClosedByInput').value.trim() || 'Supervisor OI';
+    const closedBy = document.getElementById('capaClosedByInput').value.trim() || 'Administrador OI';
     if (!action) {
       showToast('⚠️ Describe la acción correctiva antes de cerrar.');
       return;
     }
 
-    rec.capa = {
-      closed: true,
-      action,
-      closedBy,
-      closedDate: getTodayISO()
-    };
+    rec.capa = { closed: true, action, closedBy, closedDate: getTodayISO() };
 
     if (supabaseClient) {
-      const { error } = await supabaseClient
-        .from('mediciones')
-        .update({ capa: rec.capa })
-        .eq('id', id);
-      if (error) {
-        showToast('⚠️ Error actualizando en Supabase.');
-        return;
-      }
+      const { error } = await supabaseClient.from('mediciones').update({ capa: rec.capa }).eq('id', id);
+      if (error) { showToast('⚠️ Error actualizando en Supabase.'); return; }
     }
 
     saveLocalCache();
-    showToast('✅ Acción correctiva cerrada y guardada en la nube.');
+    showToast('✅ Acción correctiva cerrada.');
     openDetailModal(id);
     renderHistoryTable();
     renderDashboard();
@@ -4538,10 +3963,7 @@
 
     if (supabaseClient) {
       const { error } = await supabaseClient.from('mediciones').delete().eq('id', id);
-      if (error) {
-        showToast('⚠️ Error al eliminar en Supabase.');
-        return;
-      }
+      if (error) { showToast('⚠️ Error al eliminar en Supabase.'); return; }
     }
 
     appState.records = appState.records.filter(r => r.id !== id);
@@ -4549,11 +3971,11 @@
     closeDetailModal();
     renderHistoryTable();
     renderDashboard();
-    showToast('🗑️ Registro eliminado de la base de datos.');
+    showToast('🗑️ Registro eliminado.');
   }
 
   // =========================================================================
-  // 9. AMBIENTES E INSTRUMENTOS METROLÓGICOS (CON INTERRUPTOR DE ACTIVACIÓN)
+  // 10. AMBIENTES E INSTRUMENTOS METROLÓGICOS
   // =========================================================================
   function renderEnvironmentsView() {
     const grid = document.getElementById('environmentsCardsGrid');
@@ -4573,7 +3995,7 @@
           <div class="env-detail">
             ${hasEnv
               ? `• Rango de Temperatura: <strong>${cfg.tempMin} °C a ${cfg.tempMax} °C</strong> (Corrección: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>• Rango de Humedad Relativa: <strong>${cfg.humMin} % a ${cfg.humMax} %</strong><br>`
-              : `• Temperatura y Humedad: <strong>Desactivadas por el Supervisor</strong><br>`}
+              : `• Temperatura y Humedad: <strong>Desactivadas por el Administrador</strong><br>`}
             • Cloro Residual Libre: <strong>${cfg.hasWater ? `${cfg.chlorineMin} mg/L a ${cfg.chlorineMax} mg/L` : 'No aplica en esta área'}</strong>
           </div>
         </div>
@@ -4584,14 +4006,14 @@
   function toggleInstrumentRowUI(checkbox) {
     const tr = checkbox.closest('tr');
     const active = checkbox.checked;
-    const isSup = appState.role === 'supervisor';
+    const isAdmin = appState.role === 'admin';
 
     tr.classList.toggle('inst-row-disabled', !active);
     const statusText = tr.querySelector('.inst-toggle-label');
     if (statusText) statusText.textContent = active ? 'Activo' : 'Inactivo';
 
     tr.querySelectorAll('.inst-code, .inst-cert, .inst-last, .inst-next, .inst-corr').forEach(inp => {
-      inp.disabled = !isSup || !active;
+      inp.disabled = !isAdmin || !active;
     });
 
     const certCell = tr.querySelector('.inst-cert-status-cell');
@@ -4610,7 +4032,7 @@
 
   function renderInstrumentsTable() {
     const tbody = document.getElementById('instrumentsTableBody');
-    const isSup = appState.role === 'supervisor';
+    const isAdmin = appState.role === 'admin';
     const envs = Object.keys(appState.config.environments);
 
     tbody.innerHTML = envs.map(env => {
@@ -4624,15 +4046,15 @@
           ? `<span class="badge badge-fail">${st.label}</span>`
           : (st.status === 'warning' ? `<span class="badge badge-warn">${st.label}</span>` : `<span class="badge badge-ok">${st.label}</span>`));
 
-      const disabledAttr = (!isSup || !active) ? 'disabled' : '';
+      const disabledAttr = (!isAdmin || !active) ? 'disabled' : '';
 
       return `
         <tr data-inst-env="${env}" class="${!active ? 'inst-row-disabled' : ''}">
           <td class="table-strong">${env}</td>
           <td>
-            <label class="toggle-switch-wrap" title="Activar o desactivar instrumento ambiental para ${env}">
+            <label class="toggle-switch-wrap">
               <span class="toggle-switch">
-                <input type="checkbox" class="inst-active-toggle" ${active ? 'checked' : ''} ${isSup ? '' : 'disabled'} onchange="toggleInstrumentRowUI(this)">
+                <input type="checkbox" class="inst-active-toggle" ${active ? 'checked' : ''} ${isAdmin ? '' : 'disabled'} onchange="toggleInstrumentRowUI(this)">
                 <span class="toggle-slider"></span>
               </span>
               <span class="toggle-status-text inst-toggle-label">${active ? 'Activo' : 'Inactivo'}</span>
@@ -4651,7 +4073,7 @@
 
   document.getElementById('instrumentsConfigForm').addEventListener('submit', async e => {
     e.preventDefault();
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
 
     document.querySelectorAll('#instrumentsTableBody tr').forEach(tr => {
       const env = tr.dataset.instEnv;
@@ -4670,11 +4092,11 @@
     renderConfigForm();
     renderEnvironmentsView();
     renderDashboard();
-    showToast('✅ Configuración de instrumentos y certificados guardada en Supabase.');
+    showToast('✅ Configuración de instrumentos guardada en Supabase.');
   });
 
   // =========================================================================
-  // 10. PROGRAMACIÓN DE ALMACÉN Y CALENDARIO MENSUAL DE CLORO
+  // 11. PROGRAMACIÓN DE ALMACÉN Y CALENDARIO MENSUAL DE CLORO
   // =========================================================================
   function getMonthWeeks(year, month) {
     const weeks = [];
@@ -4697,17 +4119,13 @@
         days.push({ iso, dayNum: cursor.getDate(), dayOfWeek: i, inMonth, isWorkday: wd });
         cursor.setDate(cursor.getDate() + 1);
       }
-      weeks.push({
-        anchor: days[0].iso,
-        days,
-        workdaysInMonth
-      });
+      weeks.push({ anchor: days[0].iso, days, workdaysInMonth });
     }
     return weeks;
   }
 
   function renderProgramacionView() {
-    const isSup = appState.role === 'supervisor';
+    const isAdmin = appState.role === 'admin';
     const todayISO = getTodayISO();
 
     const st = appState.config.storageSchedule || DEFAULT_CONFIG.storageSchedule;
@@ -4715,9 +4133,9 @@
     document.getElementById('storageSuplenteInput').value = st.suplente || 'Inés Apaza';
     document.getElementById('storageTimeInput').value = st.time || '08:15';
 
-    document.getElementById('storageTitularInput').disabled = !isSup;
-    document.getElementById('storageSuplenteInput').disabled = !isSup;
-    document.getElementById('storageTimeInput').disabled = !isSup;
+    document.getElementById('storageTitularInput').disabled = !isAdmin;
+    document.getElementById('storageSuplenteInput').disabled = !isAdmin;
+    document.getElementById('storageTimeInput').disabled = !isAdmin;
 
     const storageDoneToday = appState.records.some(r => r.date === todayISO && r.environment === 'Almacén');
     const stBadge = document.getElementById('storageTodayStatusBadge');
@@ -4752,12 +4170,12 @@
         const isHoliday = appState.config.holidays.includes(d.iso);
         const isWeekend = d.dayOfWeek === 0 || d.dayOfWeek === 6;
         const headerClass = isWeekend ? 'weekend' : (isHoliday ? 'holiday' : 'workday');
-        const clickAttr = (!isWeekend && isSup) ? `onclick="toggleHoliday('${d.iso}')"` : '';
+        const clickAttr = (!isWeekend && isAdmin) ? `onclick="toggleHoliday('${d.iso}')"` : '';
         const todayClass = d.iso === todayISO ? 'today-cell' : '';
 
         return `
           <td>
-            <div class="cal-day-num ${headerClass}" ${clickAttr} title="${!isWeekend && isSup ? 'Clic para alternar feriado' : ''}">${d.dayNum}</div>
+            <div class="cal-day-num ${headerClass}" ${clickAttr}>${d.dayNum}</div>
             <div class="cal-day-body ${d.isWorkday ? '' : 'off-day'} ${todayClass}">
               ${d.isWorkday ? 'Micro, Macro y Tanque elevado' : (isHoliday ? 'FERIADO' : '')}
             </div>
@@ -4773,12 +4191,12 @@
           ${cellsHtml}
           <td class="cal-meta-cell">${duty.hora}</td>
           <td class="cal-meta-cell">
-            <select onchange="onManualWeekAssign('${wk.anchor}', ${year}, ${month + 1}, 'titular', this.value)" ${isSup ? '' : 'disabled'}>
+            <select onchange="onManualWeekAssign('${wk.anchor}', ${year}, ${month + 1}, 'titular', this.value)" ${isAdmin ? '' : 'disabled'}>
               ${optionsTit}
             </select>
           </td>
           <td class="cal-meta-cell">
-            <select onchange="onManualWeekAssign('${wk.anchor}', ${year}, ${month + 1}, 'suplente', this.value)" ${isSup ? '' : 'disabled'}>
+            <select onchange="onManualWeekAssign('${wk.anchor}', ${year}, ${month + 1}, 'suplente', this.value)" ${isAdmin ? '' : 'disabled'}>
               ${optionsSup}
             </select>
           </td>
@@ -4790,7 +4208,7 @@
   }
 
   async function toggleHoliday(isoStr) {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     const idx = appState.config.holidays.indexOf(isoStr);
     if (idx >= 0) {
       appState.config.holidays.splice(idx, 1);
@@ -4805,7 +4223,7 @@
   }
 
   async function onManualWeekAssign(anchor, year, monthNum, field, newValue) {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     const current = getDutyForDateAndEnv(anchor, 'Micromedición');
     const timeVal = document.getElementById('calTimeInput').value || current.hora || '08:15';
 
@@ -4821,7 +4239,7 @@
     await upsertScheduleRowToSupabase(row);
     renderAnnualEquity(year);
     renderDashboard();
-    showToast('✅ Turno semanal actualizado en Supabase.');
+    showToast('✅ Turno semanal actualizado.');
   }
 
   function shuffleArray(arr) {
@@ -4834,7 +4252,7 @@
   }
 
   document.getElementById('randomizeCalendarBtn').addEventListener('click', async () => {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     const month = parseInt(document.getElementById('calMonthSelect').value, 10);
     const year = parseInt(document.getElementById('calYearInput').value, 10);
     const timeVal = document.getElementById('calTimeInput').value || '08:15';
@@ -4850,24 +4268,17 @@
       const titular = bag.pop();
       const candidates = names.filter(n => n !== titular);
       const suplente = candidates[Math.floor(Math.random() * candidates.length)];
-      rows.push({
-        semana_anchor: wk.anchor,
-        anio: year,
-        mes: month + 1,
-        hora_programada: timeVal,
-        titular,
-        suplente
-      });
+      rows.push({ semana_anchor: wk.anchor, anio: year, mes: month + 1, hora_programada: timeVal, titular, suplente });
     });
 
     await upsertBulkSchedulesToSupabase(rows);
     renderProgramacionView();
     renderDashboard();
-    showToast(`🎲 Turnos de ${MONTHS_ES[month]} ${year} sorteados y guardados en Supabase.`);
+    showToast(`🎲 Turnos de ${MONTHS_ES[month]} ${year} sorteados.`);
   });
 
   document.getElementById('randomizeFullYearBtn').addEventListener('click', async () => {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     const year = parseInt(document.getElementById('calYearInput').value, 10);
     const timeVal = document.getElementById('calTimeInput').value || '08:15';
     const names = appState.staff.map(s => s.nombre);
@@ -4876,9 +4287,7 @@
     const uniqueAnchors = new Map();
     for (let m = 0; m < 12; m++) {
       getMonthWeeks(year, m).forEach(wk => {
-        if (!uniqueAnchors.has(wk.anchor)) {
-          uniqueAnchors.set(wk.anchor, { anchor: wk.anchor, mes: m + 1 });
-        }
+        if (!uniqueAnchors.has(wk.anchor)) uniqueAnchors.set(wk.anchor, { anchor: wk.anchor, mes: m + 1 });
       });
     }
 
@@ -4898,20 +4307,13 @@
       lastTitular = titular;
       const candidates = names.filter(n => n !== titular);
       const suplente = candidates[Math.floor(Math.random() * candidates.length)];
-      rows.push({
-        semana_anchor: item.anchor,
-        anio: year,
-        mes: item.mes,
-        hora_programada: timeVal,
-        titular,
-        suplente
-      });
+      rows.push({ semana_anchor: item.anchor, anio: year, mes: item.mes, hora_programada: timeVal, titular, suplente });
     });
 
     await upsertBulkSchedulesToSupabase(rows);
     renderProgramacionView();
     renderDashboard();
-    showToast(`📅 Año completo ${year} sorteado equitativamente (${rows.length} semanas) y guardado en Supabase.`);
+    showToast(`📅 Año completo ${year} sorteado equitativamente.`);
   });
 
   function renderAnnualEquity(year) {
@@ -4943,7 +4345,7 @@
 
   document.getElementById('storageScheduleForm').addEventListener('submit', async e => {
     e.preventDefault();
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     appState.config.storageSchedule = {
       titular: document.getElementById('storageTitularInput').value.trim(),
       suplente: document.getElementById('storageSuplenteInput').value.trim(),
@@ -4952,11 +4354,11 @@
     await saveConfigToSupabase();
     renderProgramacionView();
     renderDashboard();
-    showToast('✅ Asignación fija de Almacén guardada en Supabase.');
+    showToast('✅ Asignación fija de Almacén guardada.');
   });
 
   // =========================================================================
-  // 11. REPORTES GCFO120 Y EXPORTACIONES CSV / JSON
+  // 12. REPORTES GCFO120 Y EXPORTACIONES
   // =========================================================================
   function getFilteredReports() {
     const env = document.getElementById('repEnvFilter').value;
@@ -5058,14 +4460,8 @@
     return '\uFEFF' + [headers.join(';'), ...rows].join('\n');
   }
 
-  function exportCSV() {
-    downloadFile(`Historial_GCFO120_${getTodayISO()}.csv`, recordsToCSV(getFilteredHistory()), 'text/csv;charset=utf-8;');
-  }
-
-  function exportReportCSV() {
-    downloadFile(`Reporte_GCFO120_${getTodayISO()}.csv`, recordsToCSV(getFilteredReports()), 'text/csv;charset=utf-8;');
-  }
-
+  function exportCSV() { downloadFile(`Historial_GCFO120_${getTodayISO()}.csv`, recordsToCSV(getFilteredHistory()), 'text/csv;charset=utf-8;'); }
+  function exportReportCSV() { downloadFile(`Reporte_GCFO120_${getTodayISO()}.csv`, recordsToCSV(getFilteredReports()), 'text/csv;charset=utf-8;'); }
   function exportCalendarCSV() {
     const month = parseInt(document.getElementById('calMonthSelect').value, 10);
     const year = parseInt(document.getElementById('calYearInput').value, 10);
@@ -5080,50 +4476,40 @@
   }
 
   // =========================================================================
-  // 12. CONFIGURACIÓN (CON INTERRUPTOR EN TANQUE ELEVADO), PERSONAL Y JSON
+  // 13. CONFIGURACIÓN (EXCLUSIVA ADMINISTRADOR), PERSONAL Y RESPALDO JSON
   // =========================================================================
   function renderStaffDatalistAndChips() {
     const datalist = document.getElementById('staffDatalist');
     datalist.innerHTML = appState.staff.map(s => `<option value="${s.nombre}"></option>`).join('');
 
     const container = document.getElementById('staffChipsContainer');
-    const isSup = appState.role === 'supervisor';
+    const isAdmin = appState.role === 'admin';
     container.innerHTML = appState.staff.map(s => `
       <span class="staff-chip">
         <span>${s.nombre}</span>
         ${s.correo_outlook ? `<small>(${s.correo_outlook})</small>` : '<small>(sin correo)</small>'}
-        ${isSup ? `<button type="button" onclick="removeStaffMember('${s.nombre.replace(/'/g, "\\'")}')" title="Eliminar técnico">✕</button>` : ''}
+        ${isAdmin ? `<button type="button" onclick="removeStaffMember('${s.nombre.replace(/'/g, "\\'")}')" title="Eliminar técnico">✕</button>` : ''}
       </span>
     `).join('');
   }
 
   document.getElementById('addStaffBtn').addEventListener('click', async () => {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     const name = document.getElementById('newStaffInput').value.trim();
     const email = document.getElementById('newStaffEmailInput').value.trim();
-    if (!name) {
-      showToast('⚠️ Escribe el nombre completo del técnico.');
-      return;
-    }
+    if (!name) { showToast('⚠️ Escribe el nombre completo del técnico.'); return; }
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient
         .from('personal')
         .upsert({ nombre: name, correo_outlook: email, activo: true }, { onConflict: 'nombre' })
         .select();
-      if (error) {
-        showToast('⚠️ Error guardando técnico en Supabase.');
-        return;
-      }
+      if (error) { showToast('⚠️ Error guardando técnico en Supabase.'); return; }
       if (data && data[0]) {
         const idx = appState.staff.findIndex(s => s.nombre.toLowerCase() === name.toLowerCase());
         if (idx >= 0) appState.staff[idx] = { id: data[0].id, nombre: name, correo_outlook: email };
         else appState.staff.push({ id: data[0].id, nombre: name, correo_outlook: email });
       }
-    } else {
-      const idx = appState.staff.findIndex(s => s.nombre.toLowerCase() === name.toLowerCase());
-      if (idx >= 0) appState.staff[idx].correo_outlook = email;
-      else appState.staff.push({ nombre: name, correo_outlook: email });
     }
 
     document.getElementById('newStaffInput').value = '';
@@ -5131,11 +4517,11 @@
     saveLocalCache();
     renderStaffDatalistAndChips();
     renderProgramacionView();
-    showToast(`✅ Técnico "${name}" guardado en Supabase.`);
+    showToast(`✅ Técnico "${name}" guardado.`);
   });
 
   async function removeStaffMember(name) {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     if (!confirm(`¿Desactivar a ${name} del catálogo de técnicos?`)) return;
 
     if (supabaseClient) {
@@ -5145,18 +4531,18 @@
     saveLocalCache();
     renderStaffDatalistAndChips();
     renderProgramacionView();
-    showToast(`Técnico ${name} retirado del catálogo.`);
+    showToast(`Técnico ${name} retirado.`);
   }
 
   function toggleElevatedTankEnv(checked) {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     appState.config.environments['Tanque Elevado'].hasEnv = checked;
     renderConfigForm();
     renderInstrumentsTable();
   }
 
   function renderConfigForm() {
-    const isSup = appState.role === 'supervisor';
+    const isAdmin = appState.role === 'admin';
     const container = document.getElementById('configCardsContainer');
     const envs = Object.keys(appState.config.environments);
 
@@ -5166,10 +4552,10 @@
 
       const headerRightHtml = env === 'Tanque Elevado'
         ? `
-          <label class="toggle-switch-wrap" title="Activar o desactivar Temperatura y Humedad Relativa en Tanque Elevado">
+          <label class="toggle-switch-wrap">
             <span class="toggle-status-text">${hasEnv ? 'Temp/Hum Activa' : 'Temp/Hum Inactiva'}</span>
             <span class="toggle-switch">
-              <input type="checkbox" class="cfg-has-env" ${hasEnv ? 'checked' : ''} ${isSup ? '' : 'disabled'} onchange="toggleElevatedTankEnv(this.checked)">
+              <input type="checkbox" class="cfg-has-env" ${hasEnv ? 'checked' : ''} ${isAdmin ? '' : 'disabled'} onchange="toggleElevatedTankEnv(this.checked)">
               <span class="toggle-slider"></span>
             </span>
           </label>
@@ -5189,24 +4575,24 @@
           <div class="config-param-row">
             <div class="config-param-label">Temperatura <small>Unidad: °C</small></div>
             ${hasEnv ? `
-              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-tmin" value="${cfg.tempMin}" ${isSup ? '' : 'disabled'}></div>
-              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-tmax" value="${cfg.tempMax}" ${isSup ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-tmin" value="${cfg.tempMin}" ${isAdmin ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-tmax" value="${cfg.tempMax}" ${isAdmin ? '' : 'disabled'}></div>
             ` : `<div class="config-na-box">Temperatura desactivada en Tanque Elevado</div>`}
           </div>
 
           <div class="config-param-row">
             <div class="config-param-label">Humedad Relativa <small>Unidad: %</small></div>
             ${hasEnv ? `
-              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-hmin" value="${cfg.humMin}" ${isSup ? '' : 'disabled'}></div>
-              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-hmax" value="${cfg.humMax}" ${isSup ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.1" class="cfg-hmin" value="${cfg.humMin}" ${isAdmin ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.1" class="cfg-hmax" value="${cfg.humMax}" ${isAdmin ? '' : 'disabled'}></div>
             ` : `<div class="config-na-box">Humedad Relativa desactivada en Tanque Elevado</div>`}
           </div>
 
           <div class="config-param-row">
             <div class="config-param-label">Cloro Residual <small>Unidad: mg/L</small></div>
             ${cfg.hasWater ? `
-              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.01" class="cfg-cmin" value="${cfg.chlorineMin}" ${isSup ? '' : 'disabled'}></div>
-              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.01" class="cfg-cmax" value="${cfg.chlorineMax}" ${isSup ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Mínimo</span><input type="number" step="0.01" class="cfg-cmin" value="${cfg.chlorineMin}" ${isAdmin ? '' : 'disabled'}></div>
+              <div class="mini-input-wrap"><span>Máximo</span><input type="number" step="0.01" class="cfg-cmax" value="${cfg.chlorineMax}" ${isAdmin ? '' : 'disabled'}></div>
             ` : `<div class="config-na-box">No aplica control de cloro en Almacén</div>`}
           </div>
         </div>
@@ -5215,19 +4601,15 @@
   }
 
   function renderConfigView() {
-    const isSup = appState.role === 'supervisor';
     renderConfigForm();
-    const tolInput = document.getElementById('chlorineToleranceInput');
-    tolInput.value = Number(appState.config.chlorineTolerance ?? 0.15).toFixed(2);
-    tolInput.disabled = !isSup;
-
+    document.getElementById('chlorineToleranceInput').value = Number(appState.config.chlorineTolerance ?? 0.15).toFixed(2);
     renderStaffDatalistAndChips();
     document.getElementById('backupRecordsCount').textContent = appState.records.length;
     document.getElementById('backupSchedulesCount').textContent = Object.keys(appState.schedules).length;
   }
 
   function adjustChlorineTolerance(delta) {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     const input = document.getElementById('chlorineToleranceInput');
     const next = Math.max(0, Math.min(2, (parseFloat(input.value) || 0) + delta));
     input.value = next.toFixed(2);
@@ -5235,16 +4617,13 @@
 
   document.getElementById('criteriaConfigForm').addEventListener('submit', async e => {
     e.preventDefault();
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
 
     document.querySelectorAll('.config-env-card').forEach(card => {
       const env = card.dataset.cfgEnv;
       const cfg = appState.config.environments[env];
-
       const hasEnvCheck = card.querySelector('.cfg-has-env');
-      if (hasEnvCheck) {
-        cfg.hasEnv = hasEnvCheck.checked;
-      }
+      if (hasEnvCheck) cfg.hasEnv = hasEnvCheck.checked;
 
       if (cfg.hasEnv !== false) {
         const tMinEl = card.querySelector('.cfg-tmin');
@@ -5267,34 +4646,20 @@
     renderDashboard();
     renderEnvironmentsView();
     renderInstrumentsTable();
-    showToast('✅ Límites y configuración de Tanque Elevado guardados en Supabase.');
+    showToast('✅ Criterios guardados en Supabase.');
   });
 
   document.getElementById('chlorineToleranceForm').addEventListener('submit', async e => {
     e.preventDefault();
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     appState.config.chlorineTolerance = parseFloat(document.getElementById('chlorineToleranceInput').value) || 0.15;
     await saveConfigToSupabase();
-    showToast('✅ Tolerancia de cloro guardada en Supabase.');
-  });
-
-  document.getElementById('changePinForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (appState.role !== 'supervisor') return;
-    const newPin = document.getElementById('newSupervisorPinInput').value.trim();
-    if (newPin.length < 4) {
-      showToast('⚠️ El PIN debe tener al menos 4 dígitos.');
-      return;
-    }
-    appState.config.supervisorPin = newPin;
-    document.getElementById('newSupervisorPinInput').value = '';
-    await saveConfigToSupabase();
-    showToast('🔐 PIN de Supervisor actualizado en Supabase.');
+    showToast('✅ Tolerancia de cloro guardada.');
   });
 
   document.getElementById('restoreDefaultsBtn').addEventListener('click', async () => {
-    if (appState.role !== 'supervisor') return;
-    if (!confirm('¿Restaurar todos los límites aceptables a los valores predeterminados del GCFO120?')) return;
+    if (appState.role !== 'admin') return;
+    if (!confirm('¿Restaurar todos los límites aceptables a los valores predeterminados?')) return;
     appState.config.environments = JSON.parse(JSON.stringify(DEFAULT_CONFIG.environments));
     await saveConfigToSupabase();
     renderConfigForm();
@@ -5305,7 +4670,7 @@
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const backup = {
       exportedAt: new Date().toISOString(),
-      version: 'GCFO120-Supabase-1.3',
+      version: 'GCFO120-Blindado-2.0',
       staff: appState.staff,
       config: appState.config,
       schedules: appState.schedules,
@@ -5314,9 +4679,7 @@
     downloadFile(`Respaldo_Control_OI_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
   });
 
-  document.getElementById('triggerImportJsonBtn').addEventListener('click', () => {
-    document.getElementById('importJsonInput').click();
-  });
+  document.getElementById('triggerImportJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
 
   document.getElementById('importJsonInput').addEventListener('change', async e => {
     const file = e.target.files[0];
@@ -5345,7 +4708,7 @@
       }
 
       await syncFromSupabase(true);
-      showToast('✅ Respaldo JSON restaurado y sincronizado.');
+      showToast('✅ Respaldo JSON restaurado.');
     } catch (err) {
       showToast('❌ Archivo JSON inválido: ' + err.message);
     } finally {
@@ -5354,11 +4717,9 @@
   });
 
   document.getElementById('clearRecordsBtn').addEventListener('click', async () => {
-    if (appState.role !== 'supervisor') return;
+    if (appState.role !== 'admin') return;
     if (!confirm('⚠️ ATENCIÓN: Esto borrará TODOS los registros de mediciones en Supabase. ¿Continuar?')) return;
-    if (supabaseClient) {
-      await supabaseClient.from('mediciones').delete().neq('id', 0);
-    }
+    if (supabaseClient) await supabaseClient.from('mediciones').delete().neq('id', 0);
     appState.records = [];
     saveLocalCache();
     renderAll();
@@ -5366,7 +4727,7 @@
   });
 
   // =========================================================================
-  // 13. INICIALIZACIÓN Y EVENT LISTENERS
+  // 14. INICIALIZACIÓN Y VERIFICACIÓN DE SESIÓN ACTIVA
   // =========================================================================
   function renderAll() {
     renderStaffDatalistAndChips();
@@ -5391,9 +4752,6 @@
   document.getElementById('detailModal').addEventListener('click', e => {
     if (e.target.id === 'detailModal') closeDetailModal();
   });
-  document.getElementById('roleModal').addEventListener('click', e => {
-    if (e.target.id === 'roleModal') closeRoleModal();
-  });
 
   document.getElementById('environment').addEventListener('change', onEnvironmentOrDateChange);
   document.getElementById('measurementDate').addEventListener('change', onEnvironmentOrDateChange);
@@ -5401,22 +4759,13 @@
     document.getElementById(id).addEventListener('input', evaluateLiveInputs);
   });
 
-  ['chartEnvSelect', 'chartVarSelect'].forEach(id => {
-    document.getElementById(id).addEventListener('change', drawControlChart);
-  });
-  ['searchHistory', 'filterEnvironment', 'filterStatus', 'filterDate'].forEach(id => {
-    document.getElementById(id).addEventListener('input', renderHistoryTable);
-  });
-  ['repEnvFilter', 'repDateFrom', 'repDateTo', 'repRespFilter'].forEach(id => {
-    document.getElementById(id).addEventListener('input', renderReportsView);
-  });
-  ['calMonthSelect', 'calYearInput'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderProgramacionView);
-  });
-
+  ['chartEnvSelect', 'chartVarSelect'].forEach(id => document.getElementById(id).addEventListener('change', drawControlChart));
+  ['searchHistory', 'filterEnvironment', 'filterStatus', 'filterDate'].forEach(id => document.getElementById(id).addEventListener('input', renderHistoryTable));
+  ['repEnvFilter', 'repDateFrom', 'repDateTo', 'repRespFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderReportsView));
+  ['calMonthSelect', 'calYearInput'].forEach(id => document.getElementById(id).addEventListener('change', renderProgramacionView));
   window.addEventListener('resize', drawControlChart);
 
-  (function init() {
+  (async function init() {
     const now = new Date();
     document.getElementById('measurementDate').value = getTodayISO();
     document.getElementById('measurementTime').value = getNowTimeHHMM();
@@ -5426,10 +4775,18 @@
     updateClock();
     setInterval(updateClock, 15000);
 
-    loadLocalCache();
-    applyRoleUI();
-    onEnvironmentOrDateChange();
-    syncFromSupabase(false);
+    if (supabaseClient) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) {
+        applySessionRoleUI(session.user);
+        onEnvironmentOrDateChange();
+        await syncFromSupabase(false);
+      } else {
+        lockPortalUI();
+      }
+    } else {
+      lockPortalUI();
+    }
   })();
 </script>
 </body>
