@@ -1429,6 +1429,11 @@
       color: #94a3b8;
     }
 
+    .colorimeter-panel {
+      margin-top: 20px;
+      border-left: 5px solid var(--teal);
+    }
+
     /* PROGRAMACIÓN DE ALMACÉN Y CALENDARIO */
     .storage-schedule-card {
       background: white;
@@ -2092,7 +2097,7 @@
               <span class="kpi-label">Certificados vigentes</span>
               <span class="kpi-icon icon-green">◉</span>
             </div>
-            <div class="kpi-number" id="kpiCertStatus">4/4</div>
+            <div class="kpi-number" id="kpiCertStatus">5/5</div>
             <div class="kpi-foot" id="kpiCertFoot">Todos al día</div>
           </div>
         </div>
@@ -2290,7 +2295,7 @@
                   </div>
 
                   <div class="field">
-                    <label for="waterInstrument">Código de instrumento de calidad del agua</label>
+                    <label for="waterInstrument">Colorímetro digital (Código)</label>
                     <input type="text" id="waterInstrument" placeholder="Ej. C228">
                   </div>
 
@@ -2307,6 +2312,7 @@
               </div>
 
               <div class="live-alert" id="certExpiryAlert"></div>
+              <div class="live-alert" id="waterCertExpiryAlert"></div>
               <div class="live-alert" id="chlorineTrendAlert"></div>
               <div class="live-alert" id="liveEvaluationAlert"></div>
 
@@ -2494,13 +2500,13 @@
         <div class="environment-cards" id="environmentsCardsGrid"></div>
       </section>
 
-      <!-- INSTRUMENTOS -->
+      <!-- INSTRUMENTOS (TERMOHIGRÓMETROS + COLORÍMETRO DIGITAL) -->
       <section class="view" id="view-instrumentos">
         <div class="page-heading">
           <div>
             <div class="eyebrow">Trazabilidad Metrológica</div>
             <h1>Instrumentos, certificados y corrección</h1>
-            <p class="page-description">Control de vigencia de calibración, activación del termohigrómetro por ambiente y factor de corrección.</p>
+            <p class="page-description">Control de vigencia de calibración para termohigrómetros por ambiente y el Colorímetro digital de calidad del agua.</p>
           </div>
           <button type="submit" form="instrumentsConfigForm" class="primary-btn admin-only">Guardar vigencia y correcciones</button>
         </div>
@@ -2510,7 +2516,15 @@
         </div>
 
         <form id="instrumentsConfigForm">
+          <!-- TABLA 1: TERMOHIGRÓMETROS POR AMBIENTE -->
           <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">01. Termohigrómetros por ambiente</h3>
+                <div class="panel-subtitle">Activa o desactiva el monitoreo ambiental por área y define su factor de corrección</div>
+              </div>
+            </div>
+
             <div class="table-scroll">
               <table class="inst-table">
                 <thead>
@@ -2529,6 +2543,34 @@
               </table>
             </div>
             <div class="demo-note">ⓘ Si desactivas el instrumento en Tanque Elevado, no se exigirá ni se alertará por vencimiento de ese certificado.</div>
+          </div>
+
+          <!-- TABLA 2: COLORÍMETRO DIGITAL (CALIDAD DEL AGUA) -->
+          <div class="panel colorimeter-panel">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">02. Colorímetro digital (Medición de Cloro Residual)</h3>
+                <div class="panel-subtitle">Equipo transversal utilizado en Micromedición, Macromedición y Tanque Elevado</div>
+              </div>
+              <span class="badge badge-ok">Calidad del Agua</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="inst-table">
+                <thead>
+                  <tr>
+                    <th>EQUIPO</th>
+                    <th>CÓDIGO INSTRUMENTO</th>
+                    <th>CERTIFICADO CALIBRACIÓN</th>
+                    <th>FECHA CALIBRACIÓN</th>
+                    <th>PRÓX. CALIBRACIÓN</th>
+                    <th>ESTADO CERT.</th>
+                    <th>ÁREAS DE APLICACIÓN</th>
+                  </tr>
+                </thead>
+                <tbody id="colorimeterTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </form>
       </section>
@@ -2942,6 +2984,13 @@
     chlorineTolerance: 0.15,
     storageSchedule: { titular: 'Sandro Calero', suplente: 'Inés Apaza', time: '08:15' },
     justifiedOmissions: {},
+    colorimeter: {
+      name: 'Colorímetro digital',
+      code: 'C228',
+      certificate: 'CERT-2026-228',
+      lastCalDate: '2026-01-15',
+      nextCalDate: '2027-01-15'
+    },
     holidays: ['2026-01-01', '2026-04-02', '2026-04-03', '2026-05-01', '2026-06-07', '2026-06-29', '2026-07-23', '2026-07-28', '2026-07-29', '2026-08-06', '2026-08-30', '2026-10-08', '2026-11-01', '2026-12-08', '2026-12-09', '2026-12-25'],
     environments: {
       'Micromedición': { icon: '💧', hasEnv: true, hasWater: true, tempMin: 15.0, tempMax: 25.0, humMin: 40.0, humMax: 80.0, chlorineMin: 0.5, chlorineMax: 5.0, envInstrument: 'C215', certificate: 'CERT-2026-215', lastCalDate: '2026-01-15', nextCalDate: '2027-01-15', tempCorrection: 0.0, waterInstrument: 'C228' },
@@ -2953,13 +3002,18 @@
 
   let appState = { role: 'operario', userEmail: '', staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)), config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), schedules: {}, records: [] };
 
-  function normalizeEnvironmentsConfig(savedEnvs) {
-    const merged = {};
+  function normalizeConfig(savedCfg) {
+    const mergedCfg = Object.assign({}, DEFAULT_CONFIG, savedCfg || {});
+    mergedCfg.colorimeter = Object.assign({}, DEFAULT_CONFIG.colorimeter, (savedCfg && savedCfg.colorimeter) || {});
+    if (!mergedCfg.justifiedOmissions) mergedCfg.justifiedOmissions = {};
+
+    const mergedEnvs = {};
     Object.keys(DEFAULT_CONFIG.environments).forEach(env => {
-      merged[env] = Object.assign({}, DEFAULT_CONFIG.environments[env], (savedEnvs && savedEnvs[env]) || {});
-      if (merged[env].hasEnv === undefined) merged[env].hasEnv = true;
+      mergedEnvs[env] = Object.assign({}, DEFAULT_CONFIG.environments[env], (savedCfg && savedCfg.environments && savedCfg.environments[env]) || {});
+      if (mergedEnvs[env].hasEnv === undefined) mergedEnvs[env].hasEnv = true;
     });
-    return merged;
+    mergedCfg.environments = mergedEnvs;
+    return mergedCfg;
   }
 
   function fillRolePreset(email, btnEl) {
@@ -3122,9 +3176,7 @@
       if (!cfgErr && cfgData && cfgData.length > 0) {
         const globalRow = cfgData.find(r => r.clave === 'global');
         if (globalRow && globalRow.valor) {
-          appState.config = Object.assign({}, DEFAULT_CONFIG, globalRow.valor);
-          appState.config.environments = normalizeEnvironmentsConfig(globalRow.valor.environments);
-          if (!appState.config.justifiedOmissions) appState.config.justifiedOmissions = {};
+          appState.config = normalizeConfig(globalRow.valor);
         }
       } else if (!cfgErr && (!cfgData || cfgData.length === 0)) {
         await saveConfigToSupabase();
@@ -3428,7 +3480,7 @@
       navMissedBadge.style.display = 'none';
     }
 
-    // 2. Verificar certificados
+    // 2. Verificar certificados (Termohigrómetros activos + Colorímetro digital)
     let activeInstCount = 0, validCount = 0;
     const expiredList = [], warningList = [];
     envs.forEach(env => {
@@ -3440,6 +3492,18 @@
       else if (st.status === 'warning') { validCount++; warningList.push(`<strong>${env}</strong> (Inst. ${cfg.envInstrument} · vence en <b>${st.daysLeft} día(s)</b> el ${formatDateDisplay(cfg.nextCalDate)})`); }
       else validCount++;
     });
+
+    const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
+    activeInstCount++;
+    const colSt = getCertificateStatus(colCfg.nextCalDate);
+    if (colSt.status === 'expired') {
+      expiredList.push(`<strong>Colorímetro digital</strong> (${colCfg.code} · ${colCfg.certificate} venció el ${formatDateDisplay(colCfg.nextCalDate)})`);
+    } else if (colSt.status === 'warning') {
+      validCount++;
+      warningList.push(`<strong>Colorímetro digital</strong> (${colCfg.code} · vence en <b>${colSt.daysLeft} día(s)</b> el ${formatDateDisplay(colCfg.nextCalDate)})`);
+    } else {
+      validCount++;
+    }
 
     const redBanner = document.getElementById('dashboardCertAlarmBanner');
     if (expiredList.length > 0) { document.getElementById('dashboardCertAlarmList').innerHTML = expiredList.join(' &nbsp;|&nbsp; '); redBanner.classList.add('show'); }
@@ -3556,9 +3620,11 @@
       return;
     }
     const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false, duty = getDutyForDateAndEnv(dateISO, env);
+    const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
+
     document.getElementById('environmentInstrument').value = hasEnv ? (cfg.envInstrument || '') : '';
     document.getElementById('environmentCertificate').value = hasEnv ? (cfg.certificate || '') : '';
-    document.getElementById('waterInstrument').value = cfg.hasWater ? (cfg.waterInstrument || '') : '';
+    document.getElementById('waterInstrument').value = cfg.hasWater ? (colCfg.code || cfg.waterInstrument || 'C228') : '';
     if (duty.titular) { document.getElementById('environmentResponsible').value = hasEnv ? duty.titular : ''; document.getElementById('waterResponsible').value = cfg.hasWater ? duty.titular : ''; }
 
     banner.className = 'schedule-assign-banner show' + (env === 'Almacén' ? ' storage-mode' : '') + (!isWorkday(dateISO) ? ' holiday' : '');
@@ -3576,7 +3642,7 @@
     if (hasEnv) { document.getElementById('envCriteriaBadge').textContent = `T: ${cfg.tempMin}–${cfg.tempMax} °C | H: ${cfg.humMin}–${cfg.humMax} %`; document.getElementById('tempHint').textContent = `Rango: ${cfg.tempMin} – ${cfg.tempMax} °C`; document.getElementById('humHint').textContent = `Rango: ${cfg.humMin} – ${cfg.humMax} %`; }
     if (cfg.hasWater) { document.getElementById('waterCriteriaBadge').textContent = `Cloro: ${cfg.chlorineMin} – ${cfg.chlorineMax} mg/L`; document.getElementById('chlorineHint').textContent = `Rango: ${cfg.chlorineMin} – ${cfg.chlorineMax} mg/L`; }
 
-    sidebarRanges.innerHTML = `<strong>ⓘ Límites vigentes (${env})</strong>${hasEnv ? `• Temperatura: <b>${cfg.tempMin} a ${cfg.tempMax} °C</b><br>• Humedad: <b>${cfg.humMin} a ${cfg.humMax} %</b><br>` : `• Temperatura y Humedad: <b>Desactivadas (N/A)</b><br>`}${cfg.hasWater ? `• Cloro residual: <b>${cfg.chlorineMin} a ${cfg.chlorineMax} mg/L</b>` : '• Calidad de agua: <b>No aplica</b>'}`;
+    sidebarRanges.innerHTML = `<strong>ⓘ Límites vigentes (${env})</strong>${hasEnv ? `• Temperatura: <b>${cfg.tempMin} a ${cfg.tempMax} °C</b><br>• Humedad: <b>${cfg.humMin} a ${cfg.humMax} %</b><br>` : `• Temperatura y Humedad: <b>Desactivadas (N/A)</b><br>`}${cfg.hasWater ? `• Cloro residual: <b>${cfg.chlorineMin} a ${cfg.chlorineMax} mg/L</b><br>• Colorímetro: <b>${colCfg.code}</b> (${colCfg.certificate})` : '• Calidad de agua: <b>No aplica</b>'}`;
 
     const certAlert = document.getElementById('certExpiryAlert');
     if (hasEnv) {
@@ -3585,6 +3651,23 @@
       else if (certSt.status === 'warning') { certAlert.className = 'live-alert show warn'; certAlert.innerHTML = `⏳ <strong>Aviso Preventivo:</strong> El certificado <b>${cfg.certificate}</b> vencerá en <b>${certSt.daysLeft} día(s)</b>.`; }
       else certAlert.className = 'live-alert';
     } else certAlert.className = 'live-alert';
+
+    const waterCertAlert = document.getElementById('waterCertExpiryAlert');
+    if (cfg.hasWater) {
+      const colSt = getCertificateStatus(colCfg.nextCalDate);
+      if (colSt.status === 'expired') {
+        waterCertAlert.className = 'live-alert show fail';
+        waterCertAlert.innerHTML = `🚨 <strong>Atención Colorímetro Digital:</strong> El certificado <b>${colCfg.certificate}</b> del equipo <b>${colCfg.code}</b> venció el <b>${formatDateDisplay(colCfg.nextCalDate)}</b>.`;
+      } else if (colSt.status === 'warning') {
+        waterCertAlert.className = 'live-alert show warn';
+        waterCertAlert.innerHTML = `⏳ <strong>Aviso Preventivo Colorímetro:</strong> El certificado <b>${colCfg.certificate}</b> vencerá en <b>${colSt.daysLeft} día(s)</b>.`;
+      } else {
+        waterCertAlert.className = 'live-alert';
+      }
+    } else {
+      waterCertAlert.className = 'live-alert';
+    }
+
     evaluateLiveInputs();
   }
 
@@ -3644,7 +3727,7 @@
     document.getElementById('measurementTime').value = getNowTimeHHMM();
     document.getElementById('temperature').className = ''; document.getElementById('humidity').className = ''; document.getElementById('chlorine').className = '';
     document.getElementById('tempCorrectedPreview').textContent = '';
-    document.getElementById('certExpiryAlert').className = 'live-alert'; document.getElementById('chlorineTrendAlert').className = 'live-alert'; document.getElementById('liveEvaluationAlert').className = 'live-alert';
+    document.getElementById('certExpiryAlert').className = 'live-alert'; document.getElementById('waterCertExpiryAlert').className = 'live-alert'; document.getElementById('chlorineTrendAlert').className = 'live-alert'; document.getElementById('liveEvaluationAlert').className = 'live-alert';
     onEnvironmentOrDateChange();
   }
 
@@ -3759,7 +3842,7 @@
             <div class="detail-item"><span class="detail-label">Cloro Residual</span><span class="detail-value">${rec.chlorine !== null ? Number(rec.chlorine).toFixed(2) + ' mg/L' : 'N/A'}</span></div>
             <div class="detail-item"><span class="detail-label">Hipoclorito Dosificado</span><span class="detail-value">${rec.hypochlorite !== null ? rec.hypochlorite + ' mL' : '0 mL'}</span></div>
             <div class="detail-item"><span class="detail-label">Lote DPD / Banco</span><span class="detail-value">${rec.dpd_lot || '--'} / ${rec.test_bench || '--'}</span></div>
-            <div class="detail-item"><span class="detail-label">Inst. Agua / Responsable</span><span class="detail-value">${rec.water_instrument || '--'} / ${rec.water_responsible || '--'}</span></div>
+            <div class="detail-item"><span class="detail-label">Colorímetro / Responsable</span><span class="detail-value">${rec.water_instrument || '--'} / ${rec.water_responsible || '--'}</span></div>
             <div class="detail-item full"><span class="detail-label">Observación Calidad del Agua</span><span class="detail-value">${rec.water_observation || 'Sin observaciones'}</span></div>
           </div>
         </div>
@@ -3796,9 +3879,10 @@
   }
 
   function renderEnvironmentsView() {
+    const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
     document.getElementById('environmentsCardsGrid').innerHTML = Object.keys(appState.config.environments).map(env => {
       const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false;
-      return `<div class="env-card"><div class="env-card-top"><div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div><div><h3>${env}</h3><p>${hasEnv ? `Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b>` : 'Instrumento ambiental desactivado (Solo agua)'}</p></div></div><div class="env-detail">${hasEnv ? `• Rango de Temperatura: <strong>${cfg.tempMin} °C a ${cfg.tempMax} °C</strong> (Corrección: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>• Rango de Humedad Relativa: <strong>${cfg.humMin} % a ${cfg.humMax} %</strong><br>` : `• Temperatura y Humedad: <strong>Desactivadas por el Administrador</strong><br>`}• Cloro Residual Libre: <strong>${cfg.hasWater ? `${cfg.chlorineMin} mg/L a ${cfg.chlorineMax} mg/L` : 'No aplica en esta área'}</strong></div></div>`;
+      return `<div class="env-card"><div class="env-card-top"><div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div><div><h3>${env}</h3><p>${hasEnv ? `Instrumento ambiental: <b>${cfg.envInstrument}</b> · Cert: <b>${cfg.certificate}</b>` : 'Instrumento ambiental desactivado (Solo agua)'}</p></div></div><div class="env-detail">${hasEnv ? `• Rango de Temperatura: <strong>${cfg.tempMin} °C a ${cfg.tempMax} °C</strong> (Corrección: ${cfg.tempCorrection >= 0 ? '+' : ''}${cfg.tempCorrection} °C)<br>• Rango de Humedad Relativa: <strong>${cfg.humMin} % a ${cfg.humMax} %</strong><br>` : `• Temperatura y Humedad: <strong>Desactivadas por el Administrador</strong><br>`}• Cloro Residual Libre: <strong>${cfg.hasWater ? `${cfg.chlorineMin} mg/L a ${cfg.chlorineMax} mg/L (Colorímetro ${colCfg.code})` : 'No aplica en esta área'}</strong></div></div>`;
     }).join('');
   }
 
@@ -3826,6 +3910,26 @@
       const disabledAttr = (!isAdmin || !active) ? 'disabled' : '';
       return `<tr data-inst-env="${env}" class="${!active ? 'inst-row-disabled' : ''}"><td class="table-strong">${env}</td><td><label class="toggle-switch-wrap"><span class="toggle-switch"><input type="checkbox" class="inst-active-toggle" ${active ? 'checked' : ''} ${isAdmin ? '' : 'disabled'} onchange="toggleInstrumentRowUI(this)"><span class="toggle-slider"></span></span><span class="toggle-status-text inst-toggle-label">${active ? 'Activo' : 'Inactivo'}</span></label></td><td><input type="text" class="inst-code" value="${cfg.envInstrument || ''}" ${disabledAttr}></td><td><input type="text" class="inst-cert" value="${cfg.certificate || ''}" ${disabledAttr}></td><td><input type="date" class="inst-last" value="${cfg.lastCalDate || ''}" ${disabledAttr}></td><td><input type="date" class="inst-next" value="${cfg.nextCalDate || ''}" ${disabledAttr}></td><td class="inst-cert-status-cell">${badge}</td><td><input type="number" step="0.1" class="inst-corr" value="${cfg.tempCorrection ?? 0}" ${disabledAttr}></td></tr>`;
     }).join('');
+
+    // Renderizar tabla del Colorímetro digital
+    const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
+    const colSt = getCertificateStatus(colCfg.nextCalDate);
+    const colBadge = colSt.status === 'expired'
+      ? `<span class="badge badge-fail">${colSt.label}</span>`
+      : (colSt.status === 'warning' ? `<span class="badge badge-warn">${colSt.label}</span>` : `<span class="badge badge-ok">${colSt.label}</span>`);
+    const disCol = isAdmin ? '' : 'disabled';
+
+    document.getElementById('colorimeterTableBody').innerHTML = `
+      <tr>
+        <td class="table-strong">🧪 Colorímetro digital</td>
+        <td><input type="text" id="colCodeInput" value="${colCfg.code || 'C228'}" ${disCol}></td>
+        <td><input type="text" id="colCertInput" value="${colCfg.certificate || 'CERT-2026-228'}" ${disCol}></td>
+        <td><input type="date" id="colLastInput" value="${colCfg.lastCalDate || ''}" ${disCol}></td>
+        <td><input type="date" id="colNextInput" value="${colCfg.nextCalDate || ''}" ${disCol}></td>
+        <td>${colBadge}</td>
+        <td><span class="badge badge-neutral">Micro, Macro y Tanque Elevado</span></td>
+      </tr>
+    `;
   }
 
   document.getElementById('instrumentsConfigForm').addEventListener('submit', async e => {
@@ -3841,9 +3945,25 @@
       cfg.nextCalDate = tr.querySelector('.inst-next').value;
       cfg.tempCorrection = parseFloat(tr.querySelector('.inst-corr').value) || 0;
     });
+
+    const colCode = document.getElementById('colCodeInput').value.trim();
+    appState.config.colorimeter = {
+      name: 'Colorímetro digital',
+      code: colCode,
+      certificate: document.getElementById('colCertInput').value.trim(),
+      lastCalDate: document.getElementById('colLastInput').value,
+      nextCalDate: document.getElementById('colNextInput').value
+    };
+
+    Object.keys(appState.config.environments).forEach(env => {
+      if (appState.config.environments[env].hasWater) {
+        appState.config.environments[env].waterInstrument = colCode;
+      }
+    });
+
     await saveConfigToSupabase();
     renderInstrumentsTable(); renderConfigForm(); renderEnvironmentsView(); renderDashboard();
-    showToast('✅ Configuración de instrumentos guardada.');
+    showToast('✅ Termohigrómetros y Colorímetro digital guardados en Supabase.');
   });
 
   function getMonthWeeks(year, month) {
@@ -4099,8 +4219,7 @@
         cfg.chlorineMax = parseFloat(card.querySelector('.cfg-cmax').value);
       }
     });
-    await saveConfigToSupabase(); renderDashboard(); renderEnvironmentsView(); renderInstrumentsTable();
-    showToast('✅ Criterios guardados.');
+    await saveConfigToSupabase(); renderDashboard(); renderEnvironmentsView(); renderInstrumentsTable(); showToast('✅ Criterios guardados.');
   });
 
   document.getElementById('chlorineToleranceForm').addEventListener('submit', async e => {
@@ -4128,7 +4247,7 @@
     try {
       const data = JSON.parse(await file.text());
       const mode = document.querySelector('input[name="importMode"]:checked').value;
-      if (data.config) { appState.config = Object.assign({}, DEFAULT_CONFIG, data.config); appState.config.environments = normalizeEnvironmentsConfig(data.config.environments); await saveConfigToSupabase(); }
+      if (data.config) { appState.config = normalizeConfig(data.config); await saveConfigToSupabase(); }
       if (Array.isArray(data.records) && data.records.length) {
         if (mode === 'replace' && supabaseClient) { await supabaseClient.from('mediciones').delete().neq('id', 0); appState.records = []; }
         const existingIds = new Set(appState.records.map(r => r.id));
