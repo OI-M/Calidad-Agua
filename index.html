@@ -608,6 +608,24 @@
       border-color: var(--blue);
     }
 
+    .action-chip-btn.edit-chip {
+      border-color: #f5d8aa;
+      background: #fff8eb;
+      color: #b46c15;
+    }
+
+    .action-chip-btn.edit-chip:hover {
+      background: #d58a2b;
+      color: white;
+      border-color: #d58a2b;
+    }
+
+    .table-actions-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     /* BADGES */
     .badge {
       display: inline-flex;
@@ -1671,7 +1689,7 @@
       background: white;
       border-radius: 15px;
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
@@ -1711,6 +1729,9 @@
     .detail-item.full { grid-column: 1 / -1; }
     .detail-label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
     .detail-value { color: var(--navy); font-weight: 600; word-break: break-word; }
+    .audit-list { display: grid; gap: 8px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 11px; }
+    .audit-entry { padding-bottom: 8px; border-bottom: 1px dashed #dce4ee; }
+    .audit-entry:last-child { border-bottom: 0; padding-bottom: 0; }
     .modal-footer { padding: 15px 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fbfcfe; flex-wrap: wrap; }
 
     .missed-env-chip {
@@ -2438,7 +2459,7 @@
           <div>
             <div class="eyebrow">Trazabilidad</div>
             <h1>Historial de registros</h1>
-            <p class="page-description">Consulta mediciones, audita detalles o gestiona acciones correctivas (Administrador).</p>
+            <p class="page-description">Consulta mediciones, audita detalles, edita registros (Administrador) o gestiona acciones correctivas.</p>
           </div>
           <div class="heading-actions">
             <button class="secondary-btn" onclick="syncFromSupabase(true)">↻ Actualizar nube</button>
@@ -2975,6 +2996,118 @@
       <button type="button" class="secondary-btn" onclick="closeMissedReadingModal()">Cerrar</button>
       <button type="button" class="primary-btn" onclick="saveMissedReadingJustification()">Guardar justificación</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL DE EDICIÓN DE REGISTRO (EXCLUSIVO ADMINISTRADOR) -->
+<div class="modal-backdrop" id="editRecordModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <h3 id="editModalTitle">✎ Editar registro de medición</h3>
+        <span class="badge badge-warn">Solo Administrador</span>
+      </div>
+      <button type="button" class="modal-close" onclick="closeEditModal()" title="Cerrar">✕</button>
+    </div>
+    <form id="editRecordForm" style="display:contents;">
+      <input type="hidden" id="editRecordId">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="editEnv">Ambiente *</label>
+            <select id="editEnv" required onchange="onEditEnvChange()">
+              <option>Micromedición</option>
+              <option>Macromedición</option>
+              <option>Tanque Elevado</option>
+              <option>Almacén</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editDate">Fecha *</label>
+            <input type="date" id="editDate" required>
+          </div>
+          <div class="field">
+            <label for="editTime">Hora *</label>
+            <input type="time" id="editTime" required>
+          </div>
+          <div class="field">
+            <label for="editResp">Responsable Ambiental *</label>
+            <input type="text" id="editResp" list="staffDatalist" required>
+          </div>
+        </div>
+
+        <div id="editEnvFieldsGroup" style="border-top:1px solid var(--line);padding-top:14px;">
+          <div class="detail-group-title">Datos Ambientales</div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="editTemp">Temperatura leída (°C)</label>
+              <input type="number" id="editTemp" step="0.1" min="-50" max="100">
+            </div>
+            <div class="field">
+              <label for="editHum">Humedad (%)</label>
+              <input type="number" id="editHum" step="0.1" min="0" max="100">
+            </div>
+            <div class="field">
+              <label for="editInst">Instrumento Ambiental</label>
+              <input type="text" id="editInst">
+            </div>
+            <div class="field">
+              <label for="editCert">Certificado Calibración</label>
+              <input type="text" id="editCert">
+            </div>
+            <div class="field full">
+              <label for="editEnvObs">Observación Ambiental</label>
+              <textarea id="editEnvObs" style="min-height:58px;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div id="editWaterFieldsGroup" style="border-top:1px solid var(--line);padding-top:14px;">
+          <div class="detail-group-title">Calidad del Agua</div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="editChlorine">Cloro Residual (mg/L)</label>
+              <input type="number" id="editChlorine" step="0.01" min="0">
+            </div>
+            <div class="field">
+              <label for="editHypo">Hipoclorito Dosificado (mL)</label>
+              <input type="number" id="editHypo" step="0.01" min="0">
+            </div>
+            <div class="field">
+              <label for="editDpd">Lote de DPD</label>
+              <input type="text" id="editDpd">
+            </div>
+            <div class="field">
+              <label for="editBench">Banco de pruebas N°</label>
+              <input type="text" id="editBench" list="benchDatalist">
+            </div>
+            <div class="field">
+              <label for="editWaterInst">Colorímetro Digital</label>
+              <input type="text" id="editWaterInst">
+            </div>
+            <div class="field">
+              <label for="editWaterResp">Responsable Calidad Agua</label>
+              <input type="text" id="editWaterResp" list="staffDatalist">
+            </div>
+            <div class="field full">
+              <label for="editWaterObs">Observación Calidad del Agua</label>
+              <textarea id="editWaterObs" style="min-height:58px;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--line);padding-top:14px;">
+          <div class="field">
+            <label for="editAuditReason">Motivo de la modificación (Trazabilidad Administrador) *</label>
+            <input type="text" id="editAuditReason" placeholder="Ej. Corrección de digitación en lectura de cloro / hora..." required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" onclick="closeEditModal()">Cancelar</button>
+        <button type="submit" class="primary-btn" id="saveEditRecordBtn">Guardar cambios en Supabase</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -3902,6 +4035,9 @@
     } finally { submitBtn.disabled = false; submitBtn.textContent = 'Guardar registro'; }
   });
 
+  // =========================================================================
+  // HISTORIAL, EDICIÓN (SOLO ADMINISTRADOR) Y DETALLE CON AUDITORÍA
+  // =========================================================================
   function getFilteredHistory() {
     const q = document.getElementById('searchHistory').value.toLowerCase().trim(), env = document.getElementById('filterEnvironment').value, st = document.getElementById('filterStatus').value, dt = document.getElementById('filterDate').value;
     return appState.records.filter(r => {
@@ -3916,16 +4052,153 @@
   }
 
   function renderHistoryTable() {
-    const tbody = document.getElementById('historyTable'), list = getFilteredHistory();
+    const tbody = document.getElementById('historyTable'), list = getFilteredHistory(), isAdmin = appState.role === 'admin';
     if (!list.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No se encontraron registros con los filtros seleccionados.</td></tr>`; return; }
     tbody.innerHTML = list.map((r, idx) => {
       const ev = evaluateRecord(r), hasTemp = r.temperature !== null && r.temperature !== '', corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN, hasHum = r.humidity !== null && r.humidity !== '';
       const chlTxt = (r.chlorine !== null && r.chlorine !== '') ? Number(r.chlorine).toFixed(2) : 'N/A';
       const statusHtml = ev.compliant ? `<span class="badge badge-ok">CONFORME</span>` : (r.capa && r.capa.closed ? `<span class="badge badge-warn">NC · CERRADA</span>` : `<span class="badge badge-fail">NO CONFORME</span>`);
       const tempFail = hasTemp && !ev.compliant && (corrTemp < appState.config.environments[r.environment]?.tempMin || corrTemp > appState.config.environments[r.environment]?.tempMax);
-      return `<tr><td>${list.length - idx}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${chlTxt}</td><td>${statusHtml}</td><td>${r.environmental_responsible} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td><td><button class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button></td></tr>`;
+      const editedTag = (Array.isArray(r.edit_history) && r.edit_history.length > 0) ? `<span class="badge badge-neutral" title="Registro editado por Administrador">Editado</span>` : '';
+      const editBtnHtml = isAdmin ? `<button type="button" class="action-chip-btn edit-chip" onclick="openEditModal(${r.id})">✎ Editar</button>` : '';
+      return `<tr><td>${list.length - idx}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${chlTxt}</td><td>${statusHtml} ${editedTag}</td><td>${r.environmental_responsible} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td><td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${editBtnHtml}</div></td></tr>`;
     }).join('');
   }
+
+  function onEditEnvChange() {
+    const env = document.getElementById('editEnv').value;
+    const cfg = appState.config.environments[env] || { hasEnv: true, hasWater: true };
+    document.getElementById('editEnvFieldsGroup').style.display = cfg.hasEnv !== false ? 'block' : 'none';
+    document.getElementById('editWaterFieldsGroup').style.display = cfg.hasWater ? 'block' : 'none';
+  }
+
+  function openEditModal(id) {
+    if (appState.role !== 'admin') {
+      showToast('🔒 Solo el Administrador puede editar registros.');
+      return;
+    }
+    const rec = appState.records.find(r => r.id === id);
+    if (!rec) return;
+
+    document.getElementById('editRecordId').value = rec.id;
+    document.getElementById('editEnv').value = rec.environment;
+    document.getElementById('editDate').value = rec.date || '';
+    document.getElementById('editTime').value = rec.time || '';
+    document.getElementById('editResp').value = rec.environmental_responsible || '';
+
+    document.getElementById('editTemp').value = (rec.temperature !== null && rec.temperature !== undefined) ? rec.temperature : '';
+    document.getElementById('editHum').value = (rec.humidity !== null && rec.humidity !== undefined) ? rec.humidity : '';
+    document.getElementById('editInst').value = rec.instrument || '';
+    document.getElementById('editCert').value = rec.certificate || '';
+    document.getElementById('editEnvObs').value = rec.environmental_observation || '';
+
+    document.getElementById('editChlorine').value = (rec.chlorine !== null && rec.chlorine !== undefined) ? rec.chlorine : '';
+    document.getElementById('editHypo').value = (rec.hypochlorite !== null && rec.hypochlorite !== undefined) ? rec.hypochlorite : '';
+    document.getElementById('editDpd').value = rec.dpd_lot || '';
+    document.getElementById('editBench').value = rec.test_bench || '';
+    document.getElementById('editWaterInst').value = rec.water_instrument || '';
+    document.getElementById('editWaterResp').value = rec.water_responsible || '';
+    document.getElementById('editWaterObs').value = rec.water_observation || '';
+    document.getElementById('editAuditReason').value = '';
+
+    onEditEnvChange();
+    document.getElementById('editRecordModal').classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editRecordModal').classList.remove('open');
+  }
+
+  document.getElementById('editRecordForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (appState.role !== 'admin') return;
+
+    const id = Number(document.getElementById('editRecordId').value);
+    const rec = appState.records.find(r => r.id === id);
+    if (!rec) return;
+
+    const reason = document.getElementById('editAuditReason').value.trim();
+    if (!reason) {
+      showToast('⚠️ Indica el motivo de la modificación.');
+      return;
+    }
+
+    const newEnv = document.getElementById('editEnv').value;
+    const cfg = appState.config.environments[newEnv] || { hasEnv: true, hasWater: true, tempCorrection: 0 };
+    const hasEnv = cfg.hasEnv !== false;
+
+    const rawTempVal = document.getElementById('editTemp').value;
+    const rawTemp = (hasEnv && rawTempVal !== '') ? parseFloat(rawTempVal) : null;
+    const corr = hasEnv ? Number(rec.temp_correction_applied ?? cfg.tempCorrection ?? 0) : 0;
+    const corrTemp = (rawTemp !== null && !isNaN(rawTemp)) ? Number((rawTemp + corr).toFixed(2)) : null;
+
+    const rawHumVal = document.getElementById('editHum').value;
+    const rawHum = (hasEnv && rawHumVal !== '') ? parseFloat(rawHumVal) : null;
+
+    const rawChlVal = document.getElementById('editChlorine').value;
+    const rawChl = (cfg.hasWater && rawChlVal !== '') ? parseFloat(rawChlVal) : null;
+
+    const rawHypoVal = document.getElementById('editHypo').value;
+    const rawHypo = (cfg.hasWater && rawHypoVal !== '') ? parseFloat(rawHypoVal) : null;
+
+    const newDate = document.getElementById('editDate').value;
+    const duty = getDutyForDateAndEnv(newDate, newEnv);
+    const newEnvResp = document.getElementById('editResp').value.trim();
+
+    const auditEntry = {
+      editedAt: new Date().toISOString(),
+      editedBy: appState.userEmail || 'Administrador OI',
+      reason,
+      previousSummary: `Env: ${rec.environment}, Fecha: ${rec.date}, Temp: ${rec.temperature ?? 'N/A'}, Hum: ${rec.humidity ?? 'N/A'}, Cloro: ${rec.chlorine ?? 'N/A'}`
+    };
+
+    const updatedHistory = Array.isArray(rec.edit_history) ? [...rec.edit_history, auditEntry] : [auditEntry];
+
+    const updatedFields = {
+      environment: newEnv,
+      date: newDate,
+      time: document.getElementById('editTime').value,
+      instrument: hasEnv ? document.getElementById('editInst').value.trim() : 'N/A',
+      certificate: hasEnv ? document.getElementById('editCert').value.trim() : 'N/A',
+      temperature: rawTemp,
+      corrected_temperature: corrTemp,
+      humidity: rawHum,
+      environmental_responsible: newEnvResp,
+      environmental_observation: hasEnv ? document.getElementById('editEnvObs').value.trim() : 'Temp. y Humedad desactivadas en Tanque Elevado',
+      chlorine: rawChl,
+      hypochlorite: rawHypo,
+      dpd_lot: cfg.hasWater ? document.getElementById('editDpd').value.trim() : '',
+      test_bench: cfg.hasWater ? document.getElementById('editBench').value.trim() : '',
+      water_instrument: cfg.hasWater ? document.getElementById('editWaterInst').value.trim() : '',
+      water_responsible: cfg.hasWater ? document.getElementById('editWaterResp').value.trim() : '',
+      water_observation: cfg.hasWater ? document.getElementById('editWaterObs').value.trim() : '',
+      is_substitute: duty.titular && newEnvResp.toLowerCase() !== duty.titular.toLowerCase(),
+      edit_history: updatedHistory
+    };
+
+    const btn = document.getElementById('saveEditRecordBtn');
+    btn.disabled = true; btn.textContent = 'Actualizando...';
+
+    try {
+      if (supabaseClient) {
+        setCloudStatus('syncing', 'Actualizando registro...');
+        const { error } = await supabaseClient.from('mediciones').update(updatedFields).eq('id', id);
+        if (error) throw error;
+        setCloudStatus('ok', 'Supabase blindado');
+      }
+
+      Object.assign(rec, updatedFields);
+      saveLocalCache();
+      closeEditModal();
+      renderAll();
+      showToast('✅ Registro actualizado correctamente en Supabase.');
+    } catch (err) {
+      setCloudStatus('offline', 'Error al actualizar');
+      alert('⚠️ Error al actualizar el registro: ' + (err.message || JSON.stringify(err)));
+    } finally {
+      btn.disabled = false; btn.textContent = 'Guardar cambios en Supabase';
+    }
+  });
 
   function openDetailModal(id) {
     const rec = appState.records.find(r => r.id === id);
@@ -3942,6 +4215,24 @@
       } else {
         deviationHtml = `<div class="modal-deviation-box"><strong>⚠️ Desviación Detectada (Abierta):</strong><br>• ${ev.issues.join('<br>• ')}</div>` + (isAdmin ? `<div class="capa-form-box"><strong style="color:var(--red);font-size:12px;">Cerrar Acción Correctiva (Administrador)</strong><textarea id="capaActionInput" rows="2" placeholder="Describe la acción correctiva aplicada..."></textarea><input type="text" id="capaClosedByInput" value="Administrador OI"><button type="button" class="primary-btn" onclick="saveCapaClosure(${rec.id})">Guardar cierre de desviación</button></div>` : '');
       }
+    }
+
+    let auditHtml = '';
+    if (Array.isArray(rec.edit_history) && rec.edit_history.length > 0) {
+      auditHtml = `
+        <div>
+          <div class="detail-group-title">Historial de Ediciones (Auditoría)</div>
+          <div class="audit-list">
+            ${rec.edit_history.map(h => `
+              <div class="audit-entry">
+                <strong>${new Date(h.editedAt).toLocaleString('es-PE')}</strong> · Por: <b>${h.editedBy}</b><br>
+                Motivo: <b>${h.reason}</b><br>
+                <span style="color:var(--muted);">Valores previos: ${h.previousSummary}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
     }
 
     document.getElementById('modalBody').innerHTML = `
@@ -3968,9 +4259,16 @@
           </div>
         </div>
       ` : ''}
+      ${auditHtml}
     `;
 
-    document.getElementById('modalFooter').innerHTML = `<div>${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteRecord(${rec.id})">Eliminar registro</button>` : ''}</div><div style="display:flex;gap:8px;"><button type="button" class="secondary-btn" onclick="closeDetailModal()">Cerrar</button></div>`;
+    document.getElementById('modalFooter').innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteRecord(${rec.id})">Eliminar registro</button>` : ''}
+        ${isAdmin ? `<button type="button" class="secondary-btn" onclick="closeDetailModal(); openEditModal(${rec.id});">✎ Editar registro</button>` : ''}
+      </div>
+      <div style="display:flex;gap:8px;"><button type="button" class="secondary-btn" onclick="closeDetailModal()">Cerrar</button></div>
+    `;
     document.getElementById('detailModal').classList.add('open');
   }
 
@@ -4404,6 +4702,7 @@
   document.getElementById('menuToggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
   document.getElementById('closeModalBtn').addEventListener('click', closeDetailModal);
   document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') closeDetailModal(); });
+  document.getElementById('editRecordModal').addEventListener('click', e => { if (e.target.id === 'editRecordModal') closeEditModal(); });
   document.getElementById('missedReadingModal').addEventListener('click', e => { if (e.target.id === 'missedReadingModal') closeMissedReadingModal(); });
   document.getElementById('environment').addEventListener('change', onEnvironmentOrDateChange);
   document.getElementById('measurementDate').addEventListener('change', onEnvironmentOrDateChange);
