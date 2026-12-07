@@ -820,7 +820,7 @@
       line-height: 1.8;
     }
 
-    /* ALARMAS PARPADEANTES (CERTIFICADOS Y MEDICIÓN OMITIDA DÍA ANTERIOR) */
+    /* ALARMAS PARPADEANTES (CERTIFICADOS Y MEDICIÓN OMITIDA) */
     @keyframes certAlarmPulse {
       0%, 100% { background-color: #fef2f2; border-color: #dc2626; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
       50% { background-color: #fee2e2; border-color: #991b1b; box-shadow: 0 0 18px 4px rgba(220, 38, 38, 0.35); }
@@ -1680,7 +1680,7 @@
       animation: modalIn .18s ease-out;
     }
 
-    .modal-card.compact { max-width: 520px; }
+    .modal-card.compact { max-width: 540px; }
 
     @keyframes modalIn {
       from { opacity: 0; transform: translateY(10px) scale(.98); }
@@ -1877,7 +1877,7 @@
     <nav class="nav-menu">
       <button class="nav-item active" data-view="dashboard">
         <span class="nav-icon">▦</span> Dashboard
-        <span class="nav-badge danger" id="navMissedBadge" style="display:none;" title="Medición omitida el día hábil anterior">!</span>
+        <span class="nav-badge danger" id="navMissedBadge" style="display:none;" title="Mediciones omitidas pendientes">!</span>
       </button>
       <button class="nav-item" data-view="registro">
         <span class="nav-icon">＋</span> Registrar medición
@@ -1981,12 +1981,12 @@
           </div>
         </div>
 
-        <!-- ALARMA ROJA PARPADEANTE: MEDICIÓN DE CLORO / AMBIENTAL OMITIDA EL DÍA HÁBIL ANTERIOR -->
+        <!-- ALARMA ROJA PARPADEANTE: MEDICIONES OMITIDAS PENDIENTES (PERSISTENTE) -->
         <div class="cert-alarm-banner" id="dashboardMissedReadingBanner" role="alert">
           <div class="cert-alarm-left">
             <div class="cert-alarm-icon">⚠️</div>
             <div>
-              <div class="cert-alarm-title" id="missedReadingTitle">¡Alerta de Incumplimiento! Medición Omitida el Día Anterior</div>
+              <div class="cert-alarm-title" id="missedReadingTitle">¡Alerta de Incumplimiento! Mediciones Pendientes</div>
               <div class="cert-alarm-list" id="missedReadingList"></div>
             </div>
           </div>
@@ -2797,7 +2797,7 @@
             <div class="eyebrow">Administración del sistema</div>
             <h1>Configuración y respaldo</h1>
             <p class="page-description">
-              Administra los rangos aceptables por ambiente, activa o desactiva Temperatura/Humedad en Tanque Elevado, tolerancia de cloro y catálogo de técnicos.
+              Administra los rangos aceptables por ambiente, activa o desactiva Temperatura/Humedad en Tanque Elevado, alcance de alarma de omisiones y catálogo de técnicos.
             </p>
           </div>
           <div class="heading-actions">
@@ -2814,6 +2814,34 @@
             <button type="submit" class="primary-btn">Guardar criterios en la nube</button>
           </div>
         </form>
+
+        <!-- ALCANCE DE SUPERVISIÓN DE MEDICIONES OMITIDAS (MENSUAL / TRIMESTRAL / ANUAL) -->
+        <div class="config-section-header">
+          <h2>Supervisión de mediciones omitidas (Alarma persistente)</h2>
+          <p>Selecciona el horizonte de tiempo que vigilará la alarma roja de mediciones pendientes (ideal para modo prueba Mensual en 2026 y Anual desde el 1 de enero de 2027).</p>
+        </div>
+
+        <div class="panel" style="max-width:740px;">
+          <form id="omissionScopeForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;">
+            <div class="field">
+              <label for="omissionScopeSelect">Período de evaluación de alarma *</label>
+              <select id="omissionScopeSelect" required>
+                <option value="monthly">Mensual (Mes actual en curso)</option>
+                <option value="quarterly">Trimestral (Trimestre actual)</option>
+                <option value="annual">Anual (Año completo desde 1 de enero)</option>
+              </select>
+              <small>En <b>Mensual</b> solo alerta omisiones del mes actual.</small>
+            </div>
+
+            <div class="field">
+              <label for="omissionStartDateInput">Fecha de inicio oficial (Opcional)</label>
+              <input type="date" id="omissionStartDateInput" value="2026-12-01">
+              <small>No alertará días anteriores a esta fecha (ej. <b>01/01/2027</b>).</small>
+            </div>
+
+            <button type="submit" class="primary-btn">Guardar alcance</button>
+          </form>
+        </div>
 
         <div class="config-section-header">
           <h2>Control de coherencia de cloro residual</h2>
@@ -2908,38 +2936,44 @@
   </main>
 </div>
 
-<!-- MODAL DE REGULARIZACIÓN FLEXIBLE DE MEDICIÓN OMITIDA (DÍA ANTERIOR) -->
+<!-- MODAL DE REGULARIZACIÓN FLEXIBLE DE MEDICIONES OMITIDAS (POR FECHA Y AMBIENTE) -->
 <div class="modal-backdrop" id="missedReadingModal" aria-hidden="true">
   <div class="modal-card compact" role="dialog" aria-modal="true" aria-labelledby="missedModalTitle">
     <div class="modal-header">
       <div class="modal-header-left">
-        <h3 id="missedModalTitle">Regularizar medición pendiente</h3>
-        <span class="badge badge-fail" id="missedDateBadge">--/--/----</span>
+        <h3 id="missedModalTitle">Regularizar mediciones pendientes</h3>
+        <span class="badge badge-fail" id="missedCountBadge">0 pendientes</span>
       </div>
       <button type="button" class="modal-close" onclick="closeMissedReadingModal()" title="Cerrar">✕</button>
     </div>
     <div class="modal-body">
       <p style="font-size:12px;color:var(--muted);margin:0;line-height:1.5;">
-        Las siguientes áreas no registraron toma de muestra el último día hábil (<b id="missedModalDateText">--</b>). Tanto el <b>Titular</b> como el <b>Suplente</b> pueden regularizarla ahora:
+        La alarma permanecerá activa hasta que cada fecha y ambiente pendiente sea registrado o justificado por el <b>Titular</b> o <b>Suplente</b>:
       </p>
 
-      <div id="missedEnvsListContainer" style="display:grid;gap:8px;"></div>
+      <div id="missedEnvsListContainer" style="display:grid;gap:8px;max-height:240px;overflow-y:auto;"></div>
 
       <div style="border-top:1px solid var(--line);padding-top:14px;">
-        <div class="detail-group-title">O justificar omisión del día completo (Criterio operativo)</div>
-        <div class="field" style="margin-bottom:10px;">
-          <label for="missedJustifyReason">Motivo de no medición *</label>
-          <input type="text" id="missedJustifyReason" placeholder="Ej. Mantenimiento de línea, corte de agua, feriado local...">
+        <div class="detail-group-title">Justificación operativa (Para regularizar sin lectura)</div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label for="missedJustifyTarget">Fecha / Ambiente a justificar *</label>
+            <select id="missedJustifyTarget"></select>
+          </div>
+          <div class="field">
+            <label for="missedJustifyResp">Responsable (Titular o Suplente) *</label>
+            <input type="text" id="missedJustifyResp" list="staffDatalist" placeholder="Nombre de quien justifica">
+          </div>
         </div>
         <div class="field">
-          <label for="missedJustifyResp">Responsable (Titular o Suplente) *</label>
-          <input type="text" id="missedJustifyResp" list="staffDatalist" placeholder="Nombre de quien regulariza">
+          <label for="missedJustifyReason">Motivo de no medición *</label>
+          <input type="text" id="missedJustifyReason" placeholder="Ej. Mantenimiento de línea, corte de agua, feriado local...">
         </div>
       </div>
     </div>
     <div class="modal-footer">
       <button type="button" class="secondary-btn" onclick="closeMissedReadingModal()">Cerrar</button>
-      <button type="button" class="primary-btn" onclick="saveMissedDayJustification()">Guardar justificación y apagar alarma</button>
+      <button type="button" class="primary-btn" onclick="saveMissedReadingJustification()">Guardar justificación</button>
     </div>
   </div>
 </div>
@@ -2982,6 +3016,8 @@
 
   const DEFAULT_CONFIG = {
     chlorineTolerance: 0.15,
+    omissionScope: 'monthly', // 'monthly' | 'quarterly' | 'annual'
+    omissionStartDate: '2026-12-01',
     storageSchedule: { titular: 'Sandro Calero', suplente: 'Inés Apaza', time: '08:15' },
     justifiedOmissions: {},
     colorimeter: {
@@ -3006,6 +3042,7 @@
     const mergedCfg = Object.assign({}, DEFAULT_CONFIG, savedCfg || {});
     mergedCfg.colorimeter = Object.assign({}, DEFAULT_CONFIG.colorimeter, (savedCfg && savedCfg.colorimeter) || {});
     if (!mergedCfg.justifiedOmissions) mergedCfg.justifiedOmissions = {};
+    if (!mergedCfg.omissionScope) mergedCfg.omissionScope = 'monthly';
 
     const mergedEnvs = {};
     Object.keys(DEFAULT_CONFIG.environments).forEach(env => {
@@ -3100,6 +3137,10 @@
     return new Date(y, m - 1, d);
   }
 
+  function toISODate(dateObj) {
+    return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+  }
+
   function formatDateDisplay(isoStr) {
     if (!isoStr) return '--';
     const [y, m, d] = isoStr.split('-');
@@ -3109,7 +3150,7 @@
   function getSundayAnchor(isoStr) {
     const d = parseISODate(isoStr);
     d.setDate(d.getDate() - d.getDay());
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return toISODate(d);
   }
 
   function isWorkday(isoStr) {
@@ -3118,30 +3159,61 @@
     return !appState.config.holidays.includes(isoStr);
   }
 
-  function getPreviousWorkdayISO(todayISO) {
+  // =========================================================================
+  // DETECCIÓN PERSISTENTE DE OMISIONES SEGÚN ALCANCE (MENSUAL / TRIMESTRAL / ANUAL)
+  // =========================================================================
+  function getScopeStartISO(todayISO) {
     const d = parseISODate(todayISO);
-    for (let i = 1; i <= 10; i++) {
-      d.setDate(d.getDate() - 1);
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      if (isWorkday(iso)) return iso;
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    const scope = appState.config.omissionScope || 'monthly';
+
+    let periodStartISO = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+    if (scope === 'quarterly') {
+      const qStartMonth = Math.floor(m / 3) * 3;
+      periodStartISO = `${y}-${String(qStartMonth + 1).padStart(2, '0')}-01`;
+    } else if (scope === 'annual') {
+      periodStartISO = `${y}-01-01`;
     }
-    return null;
+
+    const customStart = appState.config.omissionStartDate;
+    if (customStart && customStart > periodStartISO) {
+      return customStart;
+    }
+    return periodStartISO;
   }
 
-  function getPreviousWorkdayOmissions() {
-    const todayISO = getTodayISO();
-    const prevISO = getPreviousWorkdayISO(todayISO);
-    if (!prevISO) return { dateISO: null, missingEnvs: [] };
-
+  function isOmissionJustified(dateISO, env) {
     const justified = appState.config.justifiedOmissions || {};
-    if (justified[prevISO]) return { dateISO: prevISO, missingEnvs: [] };
+    if (justified[dateISO]) return true;
+    if (justified[`${dateISO}|${env}`]) return true;
+    return false;
+  }
+
+  function getAllPendingOmissions() {
+    const todayISO = getTodayISO();
+    const startISO = getScopeStartISO(todayISO);
+    if (!startISO || startISO >= todayISO) return [];
 
     const envs = Object.keys(appState.config.environments);
-    const prevRecords = appState.records.filter(r => r.date === prevISO);
-    const doneEnvs = new Set(prevRecords.map(r => r.environment));
-    const missingEnvs = envs.filter(env => !doneEnvs.has(env));
+    const doneSet = new Set(appState.records.map(r => `${r.date}|${r.environment}`));
+    const pendingByDate = [];
 
-    return { dateISO: prevISO, missingEnvs };
+    let cursor = parseISODate(startISO);
+    const endLimit = parseISODate(todayISO);
+
+    while (cursor < endLimit) {
+      const iso = toISODate(cursor);
+      if (isWorkday(iso)) {
+        const missingEnvs = envs.filter(env => !doneSet.has(`${iso}|${env}`) && !isOmissionJustified(iso, env));
+        if (missingEnvs.length > 0) {
+          pendingByDate.push({ dateISO: iso, missingEnvs });
+        }
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    return pendingByDate;
   }
 
   function showToast(msg) {
@@ -3229,23 +3301,38 @@
     setCloudStatus(error ? 'offline' : 'ok', error ? 'Error en cronograma' : 'Supabase blindado');
   }
 
-  // MODAL FLEXIBLE DE REGULARIZACIÓN / JUSTIFICACIÓN DE DÍA OMITIDO
+  // MODAL FLEXIBLE DE REGULARIZACIÓN / JUSTIFICACIÓN POR FECHA Y AMBIENTE
   function openMissedReadingModal() {
-    const info = getPreviousWorkdayOmissions();
-    if (!info.dateISO || !info.missingEnvs.length) return;
+    const pendingList = getAllPendingOmissions();
+    if (!pendingList.length) return;
 
-    const duty = getDutyForDateAndEnv(info.dateISO, info.missingEnvs[0]);
-    document.getElementById('missedDateBadge').textContent = formatDateDisplay(info.dateISO);
-    document.getElementById('missedModalDateText').textContent = formatDateDisplay(info.dateISO);
+    const flatItems = [];
+    pendingList.forEach(item => {
+      item.missingEnvs.forEach(env => {
+        const duty = getDutyForDateAndEnv(item.dateISO, env);
+        flatItems.push({ dateISO: item.dateISO, env, duty });
+      });
+    });
+
+    document.getElementById('missedCountBadge').textContent = `${flatItems.length} pendiente(s)`;
     document.getElementById('missedJustifyReason').value = '';
-    document.getElementById('missedJustifyResp').value = duty.titular || '';
+    document.getElementById('missedJustifyResp').value = flatItems[0]?.duty?.titular || '';
 
-    document.getElementById('missedEnvsListContainer').innerHTML = info.missingEnvs.map(env => `
+    document.getElementById('missedEnvsListContainer').innerHTML = flatItems.map(it => `
       <div class="missed-env-chip">
-        <span><strong>${env}</strong> <small style="color:var(--muted)">(${formatDateDisplay(info.dateISO)})</small></span>
-        <button type="button" class="action-chip-btn" onclick="regularizeMissedEnv('${env}', '${info.dateISO}')">＋ Ingresar lectura ahora</button>
+        <div>
+          <strong>${formatDateDisplay(it.dateISO)} · ${it.env}</strong><br>
+          <small style="color:var(--muted)">Titular: ${it.duty.titular} / Suplente: ${it.duty.suplente}</small>
+        </div>
+        <button type="button" class="action-chip-btn" onclick="regularizeMissedEnv('${it.env}', '${it.dateISO}')">＋ Ingresar lectura</button>
       </div>
     `).join('');
+
+    const targetSelect = document.getElementById('missedJustifyTarget');
+    targetSelect.innerHTML = [
+      `<option value="ALL">Justificar todos los pendientes (${flatItems.length})</option>`,
+      ...flatItems.map(it => `<option value="${it.dateISO}|${it.env}">${formatDateDisplay(it.dateISO)} — ${it.env}</option>`)
+    ].join('');
 
     document.getElementById('missedReadingModal').classList.add('open');
   }
@@ -3263,9 +3350,11 @@
     showToast(`📝 Formulario listo para regularizar ${env} del ${formatDateDisplay(dateISO)}.`);
   }
 
-  async function saveMissedDayJustification() {
-    const info = getPreviousWorkdayOmissions();
-    if (!info.dateISO) return;
+  async function saveMissedReadingJustification() {
+    const pendingList = getAllPendingOmissions();
+    if (!pendingList.length) return;
+
+    const target = document.getElementById('missedJustifyTarget').value;
     const reason = document.getElementById('missedJustifyReason').value.trim();
     const resp = document.getElementById('missedJustifyResp').value.trim();
     if (!reason || !resp) {
@@ -3274,17 +3363,35 @@
     }
 
     if (!appState.config.justifiedOmissions) appState.config.justifiedOmissions = {};
-    appState.config.justifiedOmissions[info.dateISO] = {
-      reason,
-      responsible: resp,
-      missingEnvs: info.missingEnvs,
-      savedAt: new Date().toISOString()
-    };
+
+    if (target === 'ALL') {
+      pendingList.forEach(item => {
+        item.missingEnvs.forEach(env => {
+          appState.config.justifiedOmissions[`${item.dateISO}|${env}`] = {
+            reason,
+            responsible: resp,
+            savedAt: new Date().toISOString()
+          };
+        });
+      });
+    } else {
+      appState.config.justifiedOmissions[target] = {
+        reason,
+        responsible: resp,
+        savedAt: new Date().toISOString()
+      };
+    }
 
     await saveConfigToSupabase();
-    closeMissedReadingModal();
     renderDashboard();
-    showToast(`✅ Omisión del ${formatDateDisplay(info.dateISO)} justificada por ${resp}.`);
+    const remaining = getAllPendingOmissions();
+    if (remaining.length > 0) {
+      openMissedReadingModal();
+      showToast(`✅ Justificación guardada. Aún quedan pendientes por regularizar.`);
+    } else {
+      closeMissedReadingModal();
+      showToast(`✅ Todos los pendientes fueron regularizados por ${resp}. Alarma apagada.`);
+    }
   }
 
   // CALCULADORA DE DOSIFICACIÓN DE CLORO
@@ -3465,16 +3572,30 @@
   function renderDashboard() {
     const todayISO = getTodayISO(), envs = Object.keys(appState.config.environments);
 
-    // 1. Verificar alarma de medición omitida el día hábil anterior
-    const missedInfo = getPreviousWorkdayOmissions();
+    // 1. Verificar alarma persistente de mediciones omitidas según alcance (Mensual / Trimestral / Anual)
+    const pendingList = getAllPendingOmissions();
     const missedBanner = document.getElementById('dashboardMissedReadingBanner');
     const navMissedBadge = document.getElementById('navMissedBadge');
-    if (missedInfo.dateISO && missedInfo.missingEnvs.length > 0 && appState.records.length > 0) {
-      const dutyPrev = getDutyForDateAndEnv(missedInfo.dateISO, missedInfo.missingEnvs[0]);
-      document.getElementById('missedReadingTitle').textContent = `¡Alerta de Incumplimiento! Medición Omitida el Día Anterior (${formatDateDisplay(missedInfo.dateISO)})`;
-      document.getElementById('missedReadingList').innerHTML = `Faltan registros en: <strong>${missedInfo.missingEnvs.join(', ')}</strong> · Turno programado: Titular <b>${dutyPrev.titular}</b> / Suplente <b>${dutyPrev.suplente}</b>.`;
+    const scopeLabels = { monthly: 'Mensual', quarterly: 'Trimestral', annual: 'Anual' };
+    const activeScopeText = scopeLabels[appState.config.omissionScope || 'monthly'] || 'Mensual';
+
+    let totalMissedCount = 0;
+    const missedByEnvSet = new Set();
+    pendingList.forEach(item => {
+      totalMissedCount += item.missingEnvs.length;
+      item.missingEnvs.forEach(e => missedByEnvSet.add(e));
+    });
+
+    if (totalMissedCount > 0) {
+      document.getElementById('missedReadingTitle').textContent = `¡Alerta de Incumplimiento! ${totalMissedCount} Medición(es) Pendiente(s) · Alcance ${activeScopeText}`;
+      const linesHtml = pendingList.slice(0, 6).map(item =>
+        `• <strong>${formatDateDisplay(item.dateISO)}:</strong> ${item.missingEnvs.join(', ')}`
+      ).join('<br>');
+      const extraNote = pendingList.length > 6 ? `<br><small>... y ${pendingList.length - 6} día(s) adicional(es) pendiente(s).</small>` : '';
+      document.getElementById('missedReadingList').innerHTML = linesHtml + extraNote;
       missedBanner.classList.add('show');
       navMissedBadge.style.display = 'inline-block';
+      navMissedBadge.textContent = totalMissedCount;
     } else {
       missedBanner.classList.remove('show');
       navMissedBadge.style.display = 'none';
@@ -3543,9 +3664,9 @@
     document.getElementById('dashScheduleSubtitle').textContent = isWorkday(todayISO) ? `Día hábil operativo · Pendientes hoy: ${pendingCount}` : 'Fin de semana o feriado no laborable';
     document.getElementById('dashboardScheduleList').innerHTML = envs.map(env => {
       const cfg = appState.config.environments[env], duty = getDutyForDateAndEnv(todayISO, env), isDone = doneEnvsToday.has(env);
-      const missedYesterday = missedInfo.missingEnvs.includes(env) && appState.records.length > 0;
+      const hasPastOmission = missedByEnvSet.has(env);
       const statusBadge = isDone ? `<span class="badge badge-ok">✓ Registrado hoy</span>` : (isWorkday(todayISO) ? `<span class="badge badge-warn">Pendiente hoy</span>` : `<span class="badge badge-neutral">No laborable</span>`);
-      const missedTag = missedYesterday ? `<span class="badge badge-fail" title="Omitido el ${formatDateDisplay(missedInfo.dateISO)}">! Omitido ayer</span>` : '';
+      const missedTag = hasPastOmission ? `<span class="badge badge-fail">! Con atraso</span>` : '';
       return `<div class="environment-row"><div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div><div class="environment-info"><div class="environment-name">${env} ${statusBadge} ${missedTag}</div><div class="environment-meta">Titular: <b>${duty.titular}</b> · Suplente: ${duty.suplente}</div></div><button class="action-chip-btn" onclick="quickRegisterEnv('${env}')">${isDone ? 'Ver / Nuevo' : 'Registrar'}</button></div>`;
     }).join('');
 
@@ -3911,7 +4032,6 @@
       return `<tr data-inst-env="${env}" class="${!active ? 'inst-row-disabled' : ''}"><td class="table-strong">${env}</td><td><label class="toggle-switch-wrap"><span class="toggle-switch"><input type="checkbox" class="inst-active-toggle" ${active ? 'checked' : ''} ${isAdmin ? '' : 'disabled'} onchange="toggleInstrumentRowUI(this)"><span class="toggle-slider"></span></span><span class="toggle-status-text inst-toggle-label">${active ? 'Activo' : 'Inactivo'}</span></label></td><td><input type="text" class="inst-code" value="${cfg.envInstrument || ''}" ${disabledAttr}></td><td><input type="text" class="inst-cert" value="${cfg.certificate || ''}" ${disabledAttr}></td><td><input type="date" class="inst-last" value="${cfg.lastCalDate || ''}" ${disabledAttr}></td><td><input type="date" class="inst-next" value="${cfg.nextCalDate || ''}" ${disabledAttr}></td><td class="inst-cert-status-cell">${badge}</td><td><input type="number" step="0.1" class="inst-corr" value="${cfg.tempCorrection ?? 0}" ${disabledAttr}></td></tr>`;
     }).join('');
 
-    // Renderizar tabla del Colorímetro digital
     const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
     const colSt = getCertificateStatus(colCfg.nextCalDate);
     const colBadge = colSt.status === 'expired'
@@ -4189,11 +4309,23 @@
 
   function renderConfigView() {
     renderConfigForm();
+    document.getElementById('omissionScopeSelect').value = appState.config.omissionScope || 'monthly';
+    document.getElementById('omissionStartDateInput').value = appState.config.omissionStartDate || '2026-12-01';
     document.getElementById('chlorineToleranceInput').value = Number(appState.config.chlorineTolerance ?? 0.15).toFixed(2);
     renderStaffDatalistAndChips();
     document.getElementById('backupRecordsCount').textContent = appState.records.length;
     document.getElementById('backupSchedulesCount').textContent = Object.keys(appState.schedules).length;
   }
+
+  document.getElementById('omissionScopeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (appState.role !== 'admin') return;
+    appState.config.omissionScope = document.getElementById('omissionScopeSelect').value;
+    appState.config.omissionStartDate = document.getElementById('omissionStartDateInput').value || '';
+    await saveConfigToSupabase();
+    renderDashboard();
+    showToast('✅ Alcance de alarma de omisiones guardado en Supabase.');
+  });
 
   function adjustChlorineTolerance(delta) {
     if (appState.role !== 'admin') return;
