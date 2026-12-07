@@ -626,6 +626,18 @@
       gap: 6px;
     }
 
+    .obs-cell-wrap {
+      max-width: 240px;
+      white-space: normal;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .obs-cell-empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
     /* BADGES */
     .badge {
       display: inline-flex;
@@ -2170,7 +2182,7 @@
           <div class="panel-head">
             <div>
               <h3 class="panel-title">Últimos registros ingresados</h3>
-              <div class="panel-subtitle">Valores corregidos con factor de certificado y estado de conformidad</div>
+              <div class="panel-subtitle">Valores corregidos, estado de conformidad y observación de calidad del agua (mantenimiento/incidencias en cisterna)</div>
             </div>
             <button class="secondary-btn tech-or-admin-only" onclick="navigate('historial')">Ver historial completo →</button>
           </div>
@@ -2185,11 +2197,12 @@
                   <th>HUMEDAD</th>
                   <th>CLORO</th>
                   <th>ESTADO</th>
+                  <th>OBSERVACIÓN CALIDAD DEL AGUA</th>
                   <th>RESPONSABLE</th>
                 </tr>
               </thead>
               <tbody id="recentTable">
-                <tr><td colspan="7" class="empty-state">Cargando registros desde la base de datos...</td></tr>
+                <tr><td colspan="8" class="empty-state">Cargando registros desde la base de datos...</td></tr>
               </tbody>
             </table>
           </div>
@@ -2327,7 +2340,7 @@
 
                   <div class="field full">
                     <label for="waterObservation">Observación de calidad del agua</label>
-                    <textarea id="waterObservation" placeholder="Describe dosificación, medición u otra observación..."></textarea>
+                    <textarea id="waterObservation" placeholder="Describe mantenimiento de cisterna, dosificación, limpieza u otra observación..."></textarea>
                   </div>
                 </div>
               </div>
@@ -3280,6 +3293,14 @@
     return `${d}/${m}/${y}`;
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function getSundayAnchor(isoStr) {
     const d = parseISODate(isoStr);
     d.setDate(d.getDate() - d.getDay());
@@ -3803,13 +3824,43 @@
       return `<div class="environment-row"><div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div><div class="environment-info"><div class="environment-name">${env} ${statusBadge} ${missedTag}</div><div class="environment-meta">Titular: <b>${duty.titular}</b> · Suplente: ${duty.suplente}</div></div><button class="action-chip-btn" onclick="quickRegisterEnv('${env}')">${isDone ? 'Ver / Nuevo' : 'Registrar'}</button></div>`;
     }).join('');
 
+    // 3. Tabla de Últimos registros ingresados (incluyendo Observación de calidad del agua)
     const recentBody = document.getElementById('recentTable'), recent = appState.records.slice(0, 6);
-    if (!recent.length) recentBody.innerHTML = `<tr><td colspan="7" class="empty-state">Aún no hay mediciones registradas en Supabase.</td></tr>`;
-    else recentBody.innerHTML = recent.map(r => {
-      const ev = evaluateRecord(r), hasTemp = r.temperature !== null && r.temperature !== '', corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN, hasHum = r.humidity !== null && r.humidity !== '';
-      const chlTxt = (r.chlorine !== null && r.chlorine !== '') ? `${Number(r.chlorine).toFixed(2)} mg/L` : 'N/A';
-      return `<tr><td class="table-strong">${formatDateDisplay(r.date)} <small style="color:var(--muted)">${r.time}</small></td><td>${r.environment}</td><td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) + ' °C' : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) + ' %' : 'N/A'}</td><td>${chlTxt}</td><td>${ev.compliant ? '<span class="badge badge-ok">CONFORME</span>' : '<span class="badge badge-fail">NO CONFORME</span>'}</td><td>${r.environmental_responsible}</td></tr>`;
-    }).join('');
+    if (!recent.length) {
+      recentBody.innerHTML = `<tr><td colspan="8" class="empty-state">Aún no hay mediciones registradas en Supabase.</td></tr>`;
+    } else {
+      recentBody.innerHTML = recent.map(r => {
+        const ev = evaluateRecord(r);
+        const hasTemp = r.temperature !== null && r.temperature !== '';
+        const corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN;
+        const hasHum = r.humidity !== null && r.humidity !== '';
+        const chlTxt = (r.chlorine !== null && r.chlorine !== '') ? `${Number(r.chlorine).toFixed(2)} mg/L` : 'N/A';
+
+        const rawWaterObs = (r.water_observation || '').trim();
+        let waterObsHtml = '';
+        if (r.environment === 'Almacén') {
+          waterObsHtml = `<span class="obs-cell-empty">N/A (Solo ambiental)</span>`;
+        } else if (rawWaterObs) {
+          const shortObs = rawWaterObs.length > 65 ? rawWaterObs.slice(0, 65) + '…' : rawWaterObs;
+          waterObsHtml = `<div class="obs-cell-wrap" title="${escapeHtml(rawWaterObs)}">${escapeHtml(shortObs)}</div>`;
+        } else {
+          waterObsHtml = `<span class="obs-cell-empty">Sin observación</span>`;
+        }
+
+        return `
+          <tr>
+            <td class="table-strong">${formatDateDisplay(r.date)} <small style="color:var(--muted)">${r.time}</small></td>
+            <td>${r.environment}</td>
+            <td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) + ' °C' : 'N/A'}</td>
+            <td>${hasHum ? Number(r.humidity).toFixed(1) + ' %' : 'N/A'}</td>
+            <td>${chlTxt}</td>
+            <td>${ev.compliant ? '<span class="badge badge-ok">CONFORME</span>' : '<span class="badge badge-fail">NO CONFORME</span>'}</td>
+            <td>${waterObsHtml}</td>
+            <td>${escapeHtml(r.environmental_responsible)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
     drawControlChart();
   }
 
@@ -4046,7 +4097,7 @@
       const ev = evaluateRecord(r);
       if (st === 'CONFORME' && !ev.compliant) return false;
       if (st === 'NO CONFORME' && ev.compliant) return false;
-      if (q && !`${r.environment} ${r.environmental_responsible} ${r.water_responsible || ''} ${r.certificate || ''}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r.environment} ${r.environmental_responsible} ${r.water_responsible || ''} ${r.water_observation || ''} ${r.certificate || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
   }
@@ -4061,7 +4112,7 @@
       const tempFail = hasTemp && !ev.compliant && (corrTemp < appState.config.environments[r.environment]?.tempMin || corrTemp > appState.config.environments[r.environment]?.tempMax);
       const editedTag = (Array.isArray(r.edit_history) && r.edit_history.length > 0) ? `<span class="badge badge-neutral" title="Registro editado por Administrador">Editado</span>` : '';
       const editBtnHtml = isAdmin ? `<button type="button" class="action-chip-btn edit-chip" onclick="openEditModal(${r.id})">✎ Editar</button>` : '';
-      return `<tr><td>${list.length - idx}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${chlTxt}</td><td>${statusHtml} ${editedTag}</td><td>${r.environmental_responsible} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td><td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${editBtnHtml}</div></td></tr>`;
+      return `<tr><td>${list.length - idx}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${chlTxt}</td><td>${statusHtml} ${editedTag}</td><td>${escapeHtml(r.environmental_responsible)} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td><td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${editBtnHtml}</div></td></tr>`;
     }).join('');
   }
 
@@ -4211,7 +4262,7 @@
     let deviationHtml = '';
     if (!ev.compliant) {
       if (rec.capa && rec.capa.closed) {
-        deviationHtml = `<div class="modal-deviation-box closed"><strong>✅ Acción Correctiva Cerrada (${formatDateDisplay(rec.capa.closedDate)}):</strong><br>• Desviación: ${ev.issues.join('; ')}<br>• Acción tomada: <b>${rec.capa.action}</b><br>• Cerrado por: ${rec.capa.closedBy}</div>`;
+        deviationHtml = `<div class="modal-deviation-box closed"><strong>✅ Acción Correctiva Cerrada (${formatDateDisplay(rec.capa.closedDate)}):</strong><br>• Desviación: ${ev.issues.join('; ')}<br>• Acción tomada: <b>${escapeHtml(rec.capa.action)}</b><br>• Cerrado por: ${escapeHtml(rec.capa.closedBy)}</div>`;
       } else {
         deviationHtml = `<div class="modal-deviation-box"><strong>⚠️ Desviación Detectada (Abierta):</strong><br>• ${ev.issues.join('<br>• ')}</div>` + (isAdmin ? `<div class="capa-form-box"><strong style="color:var(--red);font-size:12px;">Cerrar Acción Correctiva (Administrador)</strong><textarea id="capaActionInput" rows="2" placeholder="Describe la acción correctiva aplicada..."></textarea><input type="text" id="capaClosedByInput" value="Administrador OI"><button type="button" class="primary-btn" onclick="saveCapaClosure(${rec.id})">Guardar cierre de desviación</button></div>` : '');
       }
@@ -4225,9 +4276,9 @@
           <div class="audit-list">
             ${rec.edit_history.map(h => `
               <div class="audit-entry">
-                <strong>${new Date(h.editedAt).toLocaleString('es-PE')}</strong> · Por: <b>${h.editedBy}</b><br>
-                Motivo: <b>${h.reason}</b><br>
-                <span style="color:var(--muted);">Valores previos: ${h.previousSummary}</span>
+                <strong>${new Date(h.editedAt).toLocaleString('es-PE')}</strong> · Por: <b>${escapeHtml(h.editedBy)}</b><br>
+                Motivo: <b>${escapeHtml(h.reason)}</b><br>
+                <span style="color:var(--muted);">Valores previos: ${escapeHtml(h.previousSummary)}</span>
               </div>
             `).join('')}
           </div>
@@ -4240,11 +4291,11 @@
       <div>
         <div class="detail-group-title">Condiciones Ambientales</div>
         <div class="detail-grid">
-          <div class="detail-item"><span class="detail-label">Instrumento / Certificado</span><span class="detail-value">${rec.instrument || 'N/A'} / ${rec.certificate || 'N/A'}</span></div>
-          <div class="detail-item"><span class="detail-label">Responsable</span><span class="detail-value">${rec.environmental_responsible}</span></div>
+          <div class="detail-item"><span class="detail-label">Instrumento / Certificado</span><span class="detail-value">${escapeHtml(rec.instrument || 'N/A')} / ${escapeHtml(rec.certificate || 'N/A')}</span></div>
+          <div class="detail-item"><span class="detail-label">Responsable</span><span class="detail-value">${escapeHtml(rec.environmental_responsible)}</span></div>
           <div class="detail-item"><span class="detail-label">Temperatura Leída / Corregida</span><span class="detail-value">${hasTemp ? `${Number(rec.temperature).toFixed(1)} °C → <b>${Number(rec.corrected_temperature ?? rec.temperature).toFixed(1)} °C</b>` : 'N/A (Desactivada)'}</span></div>
           <div class="detail-item"><span class="detail-label">Humedad Relativa</span><span class="detail-value">${hasHum ? Number(rec.humidity).toFixed(1) + ' %' : 'N/A (Desactivada)'}</span></div>
-          <div class="detail-item full"><span class="detail-label">Observación Ambiental</span><span class="detail-value">${rec.environmental_observation || 'Sin observaciones'}</span></div>
+          <div class="detail-item full"><span class="detail-label">Observación Ambiental</span><span class="detail-value">${escapeHtml(rec.environmental_observation || 'Sin observaciones')}</span></div>
         </div>
       </div>
       ${rec.environment !== 'Almacén' ? `
@@ -4253,9 +4304,9 @@
           <div class="detail-grid">
             <div class="detail-item"><span class="detail-label">Cloro Residual</span><span class="detail-value">${rec.chlorine !== null ? Number(rec.chlorine).toFixed(2) + ' mg/L' : 'N/A'}</span></div>
             <div class="detail-item"><span class="detail-label">Hipoclorito Dosificado</span><span class="detail-value">${rec.hypochlorite !== null ? rec.hypochlorite + ' mL' : '0 mL'}</span></div>
-            <div class="detail-item"><span class="detail-label">Lote DPD / Banco</span><span class="detail-value">${rec.dpd_lot || '--'} / ${rec.test_bench || '--'}</span></div>
-            <div class="detail-item"><span class="detail-label">Colorímetro / Responsable</span><span class="detail-value">${rec.water_instrument || '--'} / ${rec.water_responsible || '--'}</span></div>
-            <div class="detail-item full"><span class="detail-label">Observación Calidad del Agua</span><span class="detail-value">${rec.water_observation || 'Sin observaciones'}</span></div>
+            <div class="detail-item"><span class="detail-label">Lote DPD / Banco</span><span class="detail-value">${escapeHtml(rec.dpd_lot || '--')} / ${escapeHtml(rec.test_bench || '--')}</span></div>
+            <div class="detail-item"><span class="detail-label">Colorímetro / Responsable</span><span class="detail-value">${escapeHtml(rec.water_instrument || '--')} / ${escapeHtml(rec.water_responsible || '--')}</span></div>
+            <div class="detail-item full"><span class="detail-label">Observación Calidad del Agua</span><span class="detail-value">${escapeHtml(rec.water_observation || 'Sin observaciones')}</span></div>
           </div>
         </div>
       ` : ''}
@@ -4531,7 +4582,7 @@
     tbody.innerHTML = list.map(r => {
       const ev = evaluateRecord(r), hasTemp = r.temperature !== null && r.temperature !== '', corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN, hasHum = r.humidity !== null && r.humidity !== '';
       const obs = [r.environmental_observation, r.water_observation, r.capa?.action ? `CAPA: ${r.capa.action}` : ''].filter(Boolean).join(' | ');
-      return `<tr><td>${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td>${r.instrument || ''} / ${r.certificate || ''}</td><td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${r.chlorine !== null && r.chlorine !== '' ? Number(r.chlorine).toFixed(2) : 'N/A'}</td><td>${r.hypochlorite ?? '-'}</td><td>${r.dpd_lot || '-'}</td><td>${ev.compliant ? 'CONFORME' : 'NO CONFORME'}</td><td>${r.environmental_responsible}</td><td>${obs || '-'}</td></tr>`;
+      return `<tr><td>${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td>${r.instrument || ''} / ${r.certificate || ''}</td><td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${r.chlorine !== null && r.chlorine !== '' ? Number(r.chlorine).toFixed(2) : 'N/A'}</td><td>${r.hypochlorite ?? '-'}</td><td>${r.dpd_lot || '-'}</td><td>${ev.compliant ? 'CONFORME' : 'NO CONFORME'}</td><td>${r.environmental_responsible}</td><td>${escapeHtml(obs || '-')}</td></tr>`;
     }).join('');
   }
 
