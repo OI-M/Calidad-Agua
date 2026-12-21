@@ -655,7 +655,16 @@
     .badge-fail { background: var(--red-bg); color: var(--red); border: 1px solid #f3c6c9; }
     .badge-warn { background: var(--orange-bg); color: #b46c15; border: 1px solid #f5d8aa; }
     .badge-neutral { background: #f0f4f8; color: #5b6d82; border: 1px solid #dce4ee; }
+    .badge-blue { background: var(--blue-light); color: var(--blue); border: 1px solid #bfd9f9; }
     .val-fail { color: var(--red); font-weight: 700; }
+
+    /* BANNER 2DA MUESTRA */
+    .second-sample-banner {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-left: 5px solid var(--blue);
+      color: #1e3a8a;
+    }
 
     /* INTERRUPTOR (SWITCH) */
     .toggle-switch-wrap {
@@ -2221,6 +2230,7 @@
         </div>
 
         <div class="schedule-assign-banner" id="scheduleAssignBanner"></div>
+        <div class="schedule-assign-banner second-sample-banner" id="secondSampleBanner" style="display:none;"></div>
 
         <form id="measurementForm">
           <div class="form-layout">
@@ -2359,7 +2369,7 @@
             <aside>
               <div class="info-card" id="sidebarChlorineTrendCard">
                 <strong>ⓘ Control de Tendencia de Cloro</strong>
-                El cloro residual decae con el tiempo. Si el valor ingresado sube más de <b id="sidebarToleranceText">+0.15 mg/L</b> respecto a la última medición del mismo ambiente, deberás registrar la <b>Cantidad de hipoclorito (mL)</b> dosificada.
+                El cloro residual decae con el tiempo. Si el valor ingresado sube más de <b id="sidebarToleranceText">+0.15 mg/L</b> respecto a la última medición del mismo ambiente, deberás registrar la <b>Cantidad de hipoclorito (mL)</b> dosificada. En una <b>2da muestra del mismo día</b> no se volverá a exigir hipoclorito.
               </div>
 
               <div class="info-card">
@@ -3301,6 +3311,20 @@
       .replace(/"/g, '&quot;');
   }
 
+  // =========================================================================
+  // DETECCIÓN DE 2DA MUESTRA DEL MISMO DÍA Y AMBIENTE
+  // =========================================================================
+  function getExistingSamplesForEnvDate(env, dateISO) {
+    if (!env || !dateISO) return [];
+    return appState.records.filter(r => r.environment === env && r.date === dateISO);
+  }
+
+  function isSecondSampleRecord(rec) {
+    if (!rec) return false;
+    const obs = `${rec.water_observation || ''} ${rec.environmental_observation || ''}`.toLowerCase();
+    return obs.includes('[2da muestra]') || obs.includes('2da muestra') || obs.includes('segunda muestra');
+  }
+
   function getSundayAnchor(isoStr) {
     const d = parseISODate(isoStr);
     d.setDate(d.getDate() - d.getDay());
@@ -3824,7 +3848,7 @@
       return `<div class="environment-row"><div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div><div class="environment-info"><div class="environment-name">${env} ${statusBadge} ${missedTag}</div><div class="environment-meta">Titular: <b>${duty.titular}</b> · Suplente: ${duty.suplente}</div></div><button class="action-chip-btn" onclick="quickRegisterEnv('${env}')">${isDone ? 'Ver / Nuevo' : 'Registrar'}</button></div>`;
     }).join('');
 
-    // 3. Tabla de Últimos registros ingresados (incluyendo Observación de calidad del agua)
+    // 3. Tabla de Últimos registros ingresados (incluyendo Observación de calidad del agua + 2da muestra)
     const recentBody = document.getElementById('recentTable'), recent = appState.records.slice(0, 6);
     if (!recent.length) {
       recentBody.innerHTML = `<tr><td colspan="8" class="empty-state">Aún no hay mediciones registradas en Supabase.</td></tr>`;
@@ -3835,6 +3859,7 @@
         const corrTemp = hasTemp ? Number(r.corrected_temperature ?? r.temperature) : NaN;
         const hasHum = r.humidity !== null && r.humidity !== '';
         const chlTxt = (r.chlorine !== null && r.chlorine !== '') ? `${Number(r.chlorine).toFixed(2)} mg/L` : 'N/A';
+        const secondBadge = isSecondSampleRecord(r) ? `<span class="badge badge-blue">2da muestra</span>` : '';
 
         const rawWaterObs = (r.water_observation || '').trim();
         let waterObsHtml = '';
@@ -3850,7 +3875,7 @@
         return `
           <tr>
             <td class="table-strong">${formatDateDisplay(r.date)} <small style="color:var(--muted)">${r.time}</small></td>
-            <td>${r.environment}</td>
+            <td>${r.environment} ${secondBadge}</td>
             <td>${!isNaN(corrTemp) ? corrTemp.toFixed(1) + ' °C' : 'N/A'}</td>
             <td>${hasHum ? Number(r.humidity).toFixed(1) + ' %' : 'N/A'}</td>
             <td>${chlTxt}</td>
@@ -3915,17 +3940,43 @@
 
   function onEnvironmentOrDateChange() {
     const env = document.getElementById('environment').value, dateISO = document.getElementById('measurementDate').value || getTodayISO();
-    const banner = document.getElementById('scheduleAssignBanner'), envSec = document.getElementById('envSection'), waterSec = document.getElementById('waterSection'), sidebarRanges = document.getElementById('sidebarRangesCard');
+    const banner = document.getElementById('scheduleAssignBanner');
+    const secondBanner = document.getElementById('secondSampleBanner');
+    const envSec = document.getElementById('envSection'), waterSec = document.getElementById('waterSection'), sidebarRanges = document.getElementById('sidebarRangesCard');
     document.getElementById('sidebarToleranceText').textContent = `+${Number(appState.config.chlorineTolerance).toFixed(2)} mg/L`;
+
     if (!env || !appState.config.environments[env]) {
-      banner.classList.remove('show'); envSec.style.display = 'block'; waterSec.style.display = 'block';
+      banner.classList.remove('show');
+      if (secondBanner) secondBanner.style.display = 'none';
+      envSec.style.display = 'block'; waterSec.style.display = 'block';
       document.getElementById('envInstrumentField').style.display = 'flex'; document.getElementById('envCertificateField').style.display = 'flex';
       document.getElementById('envCriteriaBadge').textContent = 'Selecciona un ambiente'; document.getElementById('waterCriteriaBadge').textContent = 'Selecciona un ambiente';
       sidebarRanges.innerHTML = '<strong>ⓘ Criterios GCFO120</strong>Selecciona un ambiente para visualizar sus rangos aceptables.';
       return;
     }
+
     const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false, duty = getDutyForDateAndEnv(dateISO, env);
     const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
+
+    // Detectar si es 2da muestra del mismo día y ambiente
+    const existingToday = getExistingSamplesForEnvDate(env, dateISO);
+    if (secondBanner) {
+      if (existingToday.length > 0 && cfg.hasWater) {
+        const firstRec = existingToday[existingToday.length - 1];
+        const firstChl = (firstRec.chlorine !== null && firstRec.chlorine !== undefined) ? `${Number(firstRec.chlorine).toFixed(2)} mg/L` : 'N/A';
+        const firstHypo = (firstRec.hypochlorite !== null && Number(firstRec.hypochlorite) > 0) ? `${firstRec.hypochlorite} mL` : 'sin dosis';
+        secondBanner.style.display = 'flex';
+        secondBanner.innerHTML = `
+          <div>
+            <strong>🔁 2da muestra del día detectada (${env} · ${formatDateDisplay(dateISO)})</strong><br>
+            Ya existe una lectura previa hoy (Cloro: <b>${firstChl}</b>, Hipoclorito: <b>${firstHypo}</b>). En esta 2da muestra <b>no se volverá a pedir hipoclorito (mL)</b> y quedará etiquetada como <b>[2da muestra]</b>.
+          </div>
+          <span class="badge badge-blue">2da muestra</span>
+        `;
+      } else {
+        secondBanner.style.display = 'none';
+      }
+    }
 
     document.getElementById('environmentInstrument').value = hasEnv ? (cfg.envInstrument || '') : '';
     document.getElementById('environmentCertificate').value = hasEnv ? (cfg.certificate || '') : '';
@@ -3985,8 +4036,11 @@
 
   function evaluateLiveInputs() {
     const env = document.getElementById('environment').value;
+    const dateISO = document.getElementById('measurementDate').value || getTodayISO();
     if (!env || !appState.config.environments[env]) return;
     const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false;
+    const isSecondSample = getExistingSamplesForEnvDate(env, dateISO).length > 0 && cfg.hasWater;
+
     const tempInput = document.getElementById('temperature'), humInput = document.getElementById('humidity'), chlInput = document.getElementById('chlorine'), hypoInput = document.getElementById('hypochlorite');
     const rawTemp = hasEnv ? parseFloat(tempInput.value) : NaN, rawHum = hasEnv ? parseFloat(humInput.value) : NaN, rawChl = parseFloat(chlInput.value), rawHypo = parseFloat(hypoInput.value);
     const corr = Number(cfg.tempCorrection || 0), corrTemp = (hasEnv && !isNaN(rawTemp)) ? Number((rawTemp + corr).toFixed(2)) : NaN;
@@ -4004,14 +4058,20 @@
     let requiresHypo = false;
     if (cfg.hasWater && !isNaN(rawChl)) {
       chlInput.className = (rawChl >= cfg.chlorineMin && rawChl <= cfg.chlorineMax) ? 'input-valid' : 'input-invalid';
-      const prevRec = appState.records.find(r => r.environment === env && r.chlorine !== null && r.chlorine !== '');
-      if (prevRec) {
-        const prevChl = Number(prevRec.chlorine), tol = Number(appState.config.chlorineTolerance || 0.15);
-        if (rawChl > prevChl + tol && (isNaN(rawHypo) || rawHypo <= 0)) {
-          requiresHypo = true; trendAlert.className = 'live-alert show warn';
-          trendAlert.innerHTML = `⚠️ <strong>Control de Dosificación:</strong> El cloro subió de <b>${prevChl.toFixed(2)} mg/L</b> a <b>${rawChl.toFixed(2)} mg/L</b>. Ingresa la <b>Cantidad de hipoclorito (mL)</b> dosificada.`;
+      if (isSecondSample) {
+        // En 2da muestra del mismo día no se exige volver a ingresar hipoclorito
+        trendAlert.className = 'live-alert';
+        requiresHypo = false;
+      } else {
+        const prevRec = appState.records.find(r => r.environment === env && r.chlorine !== null && r.chlorine !== '');
+        if (prevRec) {
+          const prevChl = Number(prevRec.chlorine), tol = Number(appState.config.chlorineTolerance || 0.15);
+          if (rawChl > prevChl + tol && (isNaN(rawHypo) || rawHypo <= 0)) {
+            requiresHypo = true; trendAlert.className = 'live-alert show warn';
+            trendAlert.innerHTML = `⚠️ <strong>Control de Dosificación:</strong> El cloro subió de <b>${prevChl.toFixed(2)} mg/L</b> a <b>${rawChl.toFixed(2)} mg/L</b>. Ingresa la <b>Cantidad de hipoclorito (mL)</b> dosificada.`;
+          } else trendAlert.className = 'live-alert';
         } else trendAlert.className = 'live-alert';
-      } else trendAlert.className = 'live-alert';
+      }
     } else { chlInput.className = ''; trendAlert.className = 'live-alert'; }
 
     const evalAlert = document.getElementById('liveEvaluationAlert');
@@ -4023,7 +4083,7 @@
       else if (allComplete) { evalAlert.className = 'live-alert show ok'; evalAlert.innerHTML = `✅ <strong>Medición CONFORME:</strong> Parámetros dentro de límites GCFO120.`; }
       else evalAlert.className = 'live-alert';
     } else evalAlert.className = 'live-alert';
-    return { requiresHypo };
+    return { requiresHypo, isSecondSample };
   }
 
   function resetForm() {
@@ -4033,6 +4093,8 @@
     document.getElementById('temperature').className = ''; document.getElementById('humidity').className = ''; document.getElementById('chlorine').className = '';
     document.getElementById('tempCorrectedPreview').textContent = '';
     document.getElementById('certExpiryAlert').className = 'live-alert'; document.getElementById('waterCertExpiryAlert').className = 'live-alert'; document.getElementById('chlorineTrendAlert').className = 'live-alert'; document.getElementById('liveEvaluationAlert').className = 'live-alert';
+    const sb = document.getElementById('secondSampleBanner');
+    if (sb) sb.style.display = 'none';
     onEnvironmentOrDateChange();
   }
 
@@ -4051,6 +4113,14 @@
     const waterResp = cfg.hasWater ? document.getElementById('waterResponsible').value.trim() : '';
     const envResp = hasEnv ? document.getElementById('environmentResponsible').value.trim() : (waterResp || duty.titular || 'Operario OI');
 
+    // Si es 2da muestra del mismo día, añadir etiqueta [2da muestra] en la observación de agua
+    let waterObsText = cfg.hasWater ? document.getElementById('waterObservation').value.trim() : '';
+    if (check && check.isSecondSample && cfg.hasWater) {
+      if (!waterObsText.toLowerCase().includes('2da muestra') && !waterObsText.toLowerCase().includes('segunda muestra')) {
+        waterObsText = waterObsText ? `[2da muestra] ${waterObsText}` : '[2da muestra] Verificación posterior';
+      }
+    }
+
     const recordObj = {
       id: Date.now(), environment: env, date: dateISO, time: document.getElementById('measurementTime').value,
       instrument: hasEnv ? document.getElementById('environmentInstrument').value.trim() : 'N/A',
@@ -4063,7 +4133,7 @@
       dpd_lot: cfg.hasWater ? document.getElementById('dpdLot').value.trim() : '',
       test_bench: cfg.hasWater ? document.getElementById('testBench').value.trim() : '',
       water_instrument: cfg.hasWater ? document.getElementById('waterInstrument').value.trim() : '',
-      water_responsible: waterResp, water_observation: cfg.hasWater ? document.getElementById('waterObservation').value.trim() : '',
+      water_responsible: waterResp, water_observation: waterObsText,
       is_substitute: duty.titular && envResp.toLowerCase() !== duty.titular.toLowerCase(),
       recorded_by_role: appState.role, capa: null, edit_history: []
     };
@@ -4078,7 +4148,7 @@
         setCloudStatus('ok', 'Supabase blindado');
       }
       appState.records.unshift(recordObj); saveLocalCache();
-      showToast('✅ Registro guardado y sincronizado en Supabase.');
+      showToast(check && check.isSecondSample ? '✅ 2da muestra guardada y sincronizada en Supabase.' : '✅ Registro guardado y sincronizado en Supabase.');
       resetForm(); navigate('dashboard');
     } catch (err) {
       setCloudStatus('offline', 'Error al guardar');
@@ -4111,8 +4181,9 @@
       const statusHtml = ev.compliant ? `<span class="badge badge-ok">CONFORME</span>` : (r.capa && r.capa.closed ? `<span class="badge badge-warn">NC · CERRADA</span>` : `<span class="badge badge-fail">NO CONFORME</span>`);
       const tempFail = hasTemp && !ev.compliant && (corrTemp < appState.config.environments[r.environment]?.tempMin || corrTemp > appState.config.environments[r.environment]?.tempMax);
       const editedTag = (Array.isArray(r.edit_history) && r.edit_history.length > 0) ? `<span class="badge badge-neutral" title="Registro editado por Administrador">Editado</span>` : '';
+      const secondBadge = isSecondSampleRecord(r) ? `<span class="badge badge-blue">2da muestra</span>` : '';
       const editBtnHtml = isAdmin ? `<button type="button" class="action-chip-btn edit-chip" onclick="openEditModal(${r.id})">✎ Editar</button>` : '';
-      return `<tr><td>${list.length - idx}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}</td><td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${chlTxt}</td><td>${statusHtml} ${editedTag}</td><td>${escapeHtml(r.environmental_responsible)} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td><td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${editBtnHtml}</div></td></tr>`;
+      return `<tr><td>${list.length - idx}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment} ${secondBadge}</td><td class="${tempFail ? 'val-fail' : ''}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td>${hasHum ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td>${chlTxt}</td><td>${statusHtml} ${editedTag}</td><td>${escapeHtml(r.environmental_responsible)} ${r.is_substitute ? '<span class="badge badge-neutral">Supl.</span>' : ''}</td><td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${editBtnHtml}</div></td></tr>`;
     }).join('');
   }
 
@@ -4256,8 +4327,9 @@
     if (!rec) return;
     const ev = evaluateRecord(rec), isAdmin = appState.role === 'admin';
     const hasTemp = rec.temperature !== null && rec.temperature !== '', hasHum = rec.humidity !== null && rec.humidity !== '';
+    const secondBadge = isSecondSampleRecord(rec) ? ' <span class="badge badge-blue">2da muestra</span>' : '';
     document.getElementById('modalTitle').textContent = `${rec.environment} · ${formatDateDisplay(rec.date)} (${rec.time})`;
-    document.getElementById('modalStatusBadge').innerHTML = ev.compliant ? '<span class="badge badge-ok">CONFORME</span>' : '<span class="badge badge-fail">NO CONFORME</span>';
+    document.getElementById('modalStatusBadge').innerHTML = (ev.compliant ? '<span class="badge badge-ok">CONFORME</span>' : '<span class="badge badge-fail">NO CONFORME</span>') + secondBadge;
 
     let deviationHtml = '';
     if (!ev.compliant) {
