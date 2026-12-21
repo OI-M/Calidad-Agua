@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control Ambiental OI | Portal Seguro</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
@@ -1077,6 +1078,13 @@
       padding: 17px;
       box-shadow: var(--shadow);
       min-width: 0;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(20, 43, 74, .11);
+      border-color: #d5e3f4;
     }
 
     .kpi-top {
@@ -1089,12 +1097,17 @@
     .kpi-label { color: var(--muted); font-size: 11px; font-weight: 600; }
 
     .kpi-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       display: grid;
       place-items: center;
-      font-size: 16px;
+    }
+
+    .kpi-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2;
     }
 
     .icon-blue { background: #eaf3ff; color: #2878d0; }
@@ -1159,7 +1172,7 @@
       font-weight: 600;
     }
 
-    .chart-wrap { height: 235px; width: 100%; }
+    .chart-wrap { height: 240px; width: 100%; position: relative; }
     canvas { width: 100%; height: 100%; }
 
     .chart-legend {
@@ -2106,11 +2119,18 @@
           </div>
         </div>
 
+        <!-- TARJETAS KPI CON ÍCONOS VECTORIALES PROFESIONALES (SVG LUCIDE) -->
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-top">
               <span class="kpi-label">Registros almacenados</span>
-              <span class="kpi-icon icon-blue">▤</span>
+              <span class="kpi-icon icon-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                  <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+                </svg>
+              </span>
             </div>
             <div class="kpi-number" id="kpiTotal">0</div>
             <div class="kpi-foot">Sincronizados en Supabase</div>
@@ -2119,7 +2139,12 @@
           <div class="kpi-card">
             <div class="kpi-top">
               <span class="kpi-label">Áreas pendientes hoy</span>
-              <span class="kpi-icon icon-orange">◷</span>
+              <span class="kpi-icon icon-orange" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </span>
             </div>
             <div class="kpi-number" id="kpiPendingTasks">0</div>
             <div class="kpi-foot" id="kpiTodayFoot">0 registradas hoy</div>
@@ -2128,7 +2153,13 @@
           <div class="kpi-card">
             <div class="kpi-top">
               <span class="kpi-label">Desviaciones abiertas</span>
-              <span class="kpi-icon icon-red">⚠</span>
+              <span class="kpi-icon icon-red" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </span>
             </div>
             <div class="kpi-number" id="kpiNonCompliant">0</div>
             <div class="kpi-foot" id="kpiNonCompliantFoot">0 No Conformes en total</div>
@@ -2137,9 +2168,14 @@
           <div class="kpi-card">
             <div class="kpi-top">
               <span class="kpi-label">Certificados vigentes</span>
-              <span class="kpi-icon icon-green">◉</span>
+              <span class="kpi-icon icon-green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+              </span>
             </div>
-            <div class="kpi-number" id="kpiCertStatus">5/5</div>
+            <div class="kpi-number" id="kpiCertStatus">0/5</div>
             <div class="kpi-foot" id="kpiCertFoot">Todos al día</div>
           </div>
         </div>
@@ -2149,7 +2185,7 @@
             <div class="panel-head">
               <div>
                 <h3 class="panel-title">Gráfico de control por variable</h3>
-                <div class="panel-subtitle">Tendencia de mediciones vs. límites aceptables</div>
+                <div class="panel-subtitle">Pasa el cursor sobre los puntos para ver fecha, hora, valor y responsable</div>
               </div>
               <div class="chart-controls">
                 <select id="chartEnvSelect">
@@ -3193,6 +3229,31 @@
   };
 
   let appState = { role: 'operario', userEmail: '', staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)), config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), schedules: {}, records: [] };
+  let controlChartInstance = null;
+
+  // =========================================================================
+  // ANIMACIÓN ASCENDENTE (COUNT-UP) PARA TARJETAS KPI
+  // =========================================================================
+  function animateKpiNumber(elementId, targetValue, suffix = '', duration = 750) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const end = Math.max(0, Number(targetValue) || 0);
+    const startTime = performance.now();
+
+    function step(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      // Easing suave (easeOutCubic)
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(eased * end);
+      el.textContent = current + suffix;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        el.textContent = end + suffix;
+      }
+    }
+    requestAnimationFrame(step);
+  }
 
   function normalizeConfig(savedCfg) {
     const mergedCfg = Object.assign({}, DEFAULT_CONFIG, savedCfg || {});
@@ -3322,7 +3383,7 @@
   function isSecondSampleRecord(rec) {
     if (!rec) return false;
     const obs = `${rec.water_observation || ''} ${rec.environmental_observation || ''}`.toLowerCase();
-    return obs.includes('[2da muestra]') || obs.includes('2da muestra') || obs.includes('segunda muestra');
+    return obs.includes('2da muestra') || obs.includes('segunda muestra');
   }
 
   function getSundayAnchor(isoStr) {
@@ -3822,22 +3883,25 @@
     document.getElementById('dashWeeklySuplente').textContent = labDuty.suplente || 'Sin asignar';
     document.getElementById('dashWeeklyAlmacen').textContent = almDuty.titular || 'Sandro Calero';
 
-    document.getElementById('kpiTotal').textContent = appState.records.length;
     const doneEnvsToday = new Set(appState.records.filter(r => r.date === todayISO).map(r => r.environment));
     const pendingCount = isWorkday(todayISO) ? envs.filter(e => !doneEnvsToday.has(e)).length : 0;
-    document.getElementById('kpiPendingTasks').textContent = pendingCount;
+
+    let openDeviations = 0, totalNonCompliant = 0;
+    appState.records.forEach(r => { if (!evaluateRecord(r).compliant) { totalNonCompliant++; if (!r.capa || !r.capa.closed) openDeviations++; } });
+
+    // Animación ascendente en las 4 tarjetas KPI
+    animateKpiNumber('kpiTotal', appState.records.length);
+    animateKpiNumber('kpiPendingTasks', pendingCount);
+    animateKpiNumber('kpiNonCompliant', openDeviations);
+    animateKpiNumber('kpiCertStatus', validCount, `/${activeInstCount}`);
+
     document.getElementById('kpiTodayFoot').textContent = `${doneEnvsToday.size} de ${envs.length} áreas registradas hoy`;
+    document.getElementById('kpiNonCompliantFoot').textContent = `${totalNonCompliant} No Conformes históricas`;
+    document.getElementById('kpiCertFoot').textContent = expiredList.length > 0 ? `${expiredList.length} certificado(s) vencido(s)` : (warningList.length > 0 ? `${warningList.length} próximo(s) a vencer` : 'Todos los activos al día');
 
     const badgeNav = document.getElementById('navPendingBadge');
     badgeNav.style.display = pendingCount > 0 ? 'inline-block' : 'none';
     badgeNav.textContent = pendingCount;
-
-    let openDeviations = 0, totalNonCompliant = 0;
-    appState.records.forEach(r => { if (!evaluateRecord(r).compliant) { totalNonCompliant++; if (!r.capa || !r.capa.closed) openDeviations++; } });
-    document.getElementById('kpiNonCompliant').textContent = openDeviations;
-    document.getElementById('kpiNonCompliantFoot').textContent = `${totalNonCompliant} No Conformes históricas`;
-    document.getElementById('kpiCertStatus').textContent = `${validCount}/${activeInstCount}`;
-    document.getElementById('kpiCertFoot').textContent = expiredList.length > 0 ? `${expiredList.length} certificado(s) vencido(s)` : (warningList.length > 0 ? `${warningList.length} próximo(s) a vencer` : 'Todos los activos al día');
 
     document.getElementById('dashScheduleSubtitle').textContent = isWorkday(todayISO) ? `Día hábil operativo · Pendientes hoy: ${pendingCount}` : 'Fin de semana o feriado no laborable';
     document.getElementById('dashboardScheduleList').innerHTML = envs.map(env => {
@@ -3848,7 +3912,7 @@
       return `<div class="environment-row"><div class="environment-symbol ${env === 'Almacén' ? 'storage' : ''}">${cfg.icon}</div><div class="environment-info"><div class="environment-name">${env} ${statusBadge} ${missedTag}</div><div class="environment-meta">Titular: <b>${duty.titular}</b> · Suplente: ${duty.suplente}</div></div><button class="action-chip-btn" onclick="quickRegisterEnv('${env}')">${isDone ? 'Ver / Nuevo' : 'Registrar'}</button></div>`;
     }).join('');
 
-    // 3. Tabla de Últimos registros ingresados (incluyendo Observación de calidad del agua + 2da muestra)
+    // 3. Tabla de Últimos registros ingresados
     const recentBody = document.getElementById('recentTable'), recent = appState.records.slice(0, 6);
     if (!recent.length) {
       recentBody.innerHTML = `<tr><td colspan="8" class="empty-state">Aún no hay mediciones registradas en Supabase.</td></tr>`;
@@ -3889,49 +3953,147 @@
     drawControlChart();
   }
 
+  // =========================================================================
+  // GRÁFICO DE CONTROL INTERACTIVO CON CHART.JS
+  // =========================================================================
   function drawControlChart() {
     const canvas = document.getElementById('activityChart');
     if (!canvas) return;
-    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1, rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = rect.width * dpr; canvas.height = rect.height * dpr; ctx.scale(dpr, dpr);
-    const w = rect.width, h = rect.height; ctx.clearRect(0, 0, w, h);
-    const env = document.getElementById('chartEnvSelect').value, variable = document.getElementById('chartVarSelect').value, cfg = appState.config.environments[env];
-    if (variable === 'chlorine' && !cfg.hasWater) { ctx.fillStyle = '#7b8999'; ctx.font = '12px DM Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('El ambiente Almacén no requiere medición de cloro residual.', w / 2, h / 2); return; }
-    if ((variable === 'temperature' || variable === 'humidity') && cfg.hasEnv === false) { ctx.fillStyle = '#7b8999'; ctx.font = '12px DM Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`El control de Temperatura y Humedad está desactivado para ${env}.`, w / 2, h / 2); return; }
+    if (controlChartInstance) {
+      controlChartInstance.destroy();
+      controlChartInstance = null;
+    }
+
+    const env = document.getElementById('chartEnvSelect').value;
+    const variable = document.getElementById('chartVarSelect').value;
+    const cfg = appState.config.environments[env];
+    const ctx = canvas.getContext('2d');
+
+    if (typeof Chart === 'undefined') return;
+
+    if ((variable === 'chlorine' && !cfg.hasWater) || ((variable === 'temperature' || variable === 'humidity') && cfg.hasEnv === false)) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
     const filtered = appState.records.filter(r => r.environment === env).slice(0, 15).reverse();
-    let minLimit = cfg.tempMin, maxLimit = cfg.tempMax;
-    if (variable === 'humidity') { minLimit = cfg.humMin; maxLimit = cfg.humMax; }
-    if (variable === 'chlorine') { minLimit = cfg.chlorineMin; maxLimit = cfg.chlorineMax; }
-    const points = filtered.map(r => {
-      let val = null;
-      if (variable === 'temperature' && r.temperature !== null && r.temperature !== '') val = Number(r.corrected_temperature ?? r.temperature);
-      if (variable === 'humidity' && r.humidity !== null && r.humidity !== '') val = Number(r.humidity);
-      if (variable === 'chlorine' && r.chlorine !== null && r.chlorine !== '') val = Number(r.chlorine);
-      return { date: formatDateDisplay(r.date).slice(0, 5), val };
-    }).filter(p => p.val !== null && !isNaN(p.val));
+    let minLimit = cfg.tempMin, maxLimit = cfg.tempMax, unit = '°C', varLabel = 'Temperatura';
+    if (variable === 'humidity') { minLimit = cfg.humMin; maxLimit = cfg.humMax; unit = '%'; varLabel = 'Humedad'; }
+    if (variable === 'chlorine') { minLimit = cfg.chlorineMin; maxLimit = cfg.chlorineMax; unit = 'mg/L'; varLabel = 'Cloro residual'; }
 
-    const pad = { top: 22, right: 20, bottom: 28, left: 38 }, plotW = w - pad.left - pad.right, plotH = h - pad.top - pad.bottom;
-    const allVals = [...points.map(p => p.val), minLimit, maxLimit].filter(v => v !== null);
-    const rawMin = Math.min(...allVals), rawMax = Math.max(...allVals), span = (rawMax - rawMin) || 1;
-    const yMin = rawMin - span * 0.18, yMax = rawMax + span * 0.18;
-    const getY = val => pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
-
-    ctx.strokeStyle = '#e8edf3'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, h - pad.bottom); ctx.lineTo(w - pad.right, h - pad.bottom); ctx.stroke();
-    [maxLimit, minLimit].forEach(lim => {
-      if (lim === null) return;
-      const y = getY(lim);
-      ctx.save(); ctx.strokeStyle = '#c94e54'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = '#c94e54'; ctx.font = 'bold 10px DM Sans, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(lim.toFixed(1), pad.left - 5, y + 3);
+    const recordsForPoints = filtered.filter(r => {
+      if (variable === 'temperature') return r.temperature !== null && r.temperature !== '';
+      if (variable === 'humidity') return r.humidity !== null && r.humidity !== '';
+      return r.chlorine !== null && r.chlorine !== '';
     });
-    if (!points.length) { ctx.fillStyle = '#7b8999'; ctx.font = '12px DM Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Aún no hay mediciones para graficar en este ambiente.', w / 2, h / 2); return; }
-    ctx.strokeStyle = '#2878d0'; ctx.lineWidth = 2.2; ctx.beginPath();
-    points.forEach((p, idx) => { const x = pad.left + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW); const y = getY(p.val); if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    ctx.stroke();
-    points.forEach((p, idx) => {
-      const x = pad.left + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW), y = getY(p.val);
-      ctx.fillStyle = (p.val < minLimit || p.val > maxLimit) ? '#c94e54' : '#2878d0';
-      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#526276'; ctx.font = '9.5px DM Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.date, x, h - 10);
+
+    const labels = recordsForPoints.map(r => `${formatDateDisplay(r.date).slice(0, 5)} ${r.time}`);
+    const values = recordsForPoints.map(r => {
+      if (variable === 'temperature') return Number(r.corrected_temperature ?? r.temperature);
+      if (variable === 'humidity') return Number(r.humidity);
+      return Number(r.chlorine);
+    });
+
+    const pointColors = values.map(v => (v < minLimit || v > maxLimit) ? '#c94e54' : '#2878d0');
+
+    const datasets = [
+      {
+        label: `${varLabel} (${unit})`,
+        data: values,
+        borderColor: '#2878d0',
+        backgroundColor: 'rgba(40, 120, 208, 0.12)',
+        pointBackgroundColor: pointColors,
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 8,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.25
+      }
+    ];
+
+    if (maxLimit !== null) {
+      datasets.push({
+        label: `Límite Máx (${maxLimit} ${unit})`,
+        data: labels.map(() => maxLimit),
+        borderColor: '#c94e54',
+        borderDash: [6, 5],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        fill: false
+      });
+    }
+
+    if (minLimit !== null) {
+      datasets.push({
+        label: `Límite Mín (${minLimit} ${unit})`,
+        data: labels.map(() => minLimit),
+        borderColor: '#c94e54',
+        borderDash: [6, 5],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        fill: false
+      });
+    }
+
+    controlChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        animation: { duration: 750, easing: 'easeOutQuart' },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#142b4a',
+            titleColor: '#93c5fd',
+            bodyColor: '#ffffff',
+            padding: 11,
+            cornerRadius: 9,
+            displayColors: true,
+            callbacks: {
+              title: items => {
+                const idx = items[0].dataIndex;
+                const rec = recordsForPoints[idx];
+                if (!rec) return items[0].label;
+                return `${formatDateDisplay(rec.date)} · ${rec.time}`;
+              },
+              label: item => {
+                if (item.datasetIndex !== 0) return null;
+                const val = item.parsed.y;
+                const ok = val >= minLimit && val <= maxLimit;
+                return ` ${varLabel}: ${val.toFixed(variable === 'chlorine' ? 2 : 1)} ${unit} (${ok ? 'Conforme' : 'Fuera de límite'})`;
+              },
+              afterLabel: item => {
+                if (item.datasetIndex !== 0) return null;
+                const rec = recordsForPoints[item.dataIndex];
+                if (!rec) return '';
+                const extra = [];
+                extra.push(` Resp: ${rec.environmental_responsible}`);
+                if (isSecondSampleRecord(rec)) extra.push(' 🔁 2da muestra');
+                return extra;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#7b8999', font: { size: 10 } }
+          },
+          y: {
+            grid: { color: '#e8edf3' },
+            ticks: { color: '#7b8999', font: { size: 10 } },
+            suggestedMin: minLimit !== null ? minLimit - (variable === 'chlorine' ? 0.5 : 2) : undefined,
+            suggestedMax: maxLimit !== null ? maxLimit + (variable === 'chlorine' ? 0.5 : 2) : undefined
+          }
+        }
+      }
     });
   }
 
@@ -3969,7 +4131,7 @@
         secondBanner.innerHTML = `
           <div>
             <strong>🔁 2da muestra del día detectada (${env} · ${formatDateDisplay(dateISO)})</strong><br>
-            Ya existe una lectura previa hoy (Cloro: <b>${firstChl}</b>, Hipoclorito: <b>${firstHypo}</b>). En esta 2da muestra <b>no se volverá a pedir hipoclorito (mL)</b> y quedará etiquetada como <b>[2da muestra]</b>.
+            Ya existe una lectura previa hoy (Cloro: <b>${firstChl}</b>, Hipoclorito: <b>${firstHypo}</b>). En esta 2da muestra <b>no se volverá a pedir hipoclorito (mL)</b> y quedará registrada como <b>2da muestra</b>.
           </div>
           <span class="badge badge-blue">2da muestra</span>
         `;
@@ -4059,7 +4221,6 @@
     if (cfg.hasWater && !isNaN(rawChl)) {
       chlInput.className = (rawChl >= cfg.chlorineMin && rawChl <= cfg.chlorineMax) ? 'input-valid' : 'input-invalid';
       if (isSecondSample) {
-        // En 2da muestra del mismo día no se exige volver a ingresar hipoclorito
         trendAlert.className = 'live-alert';
         requiresHypo = false;
       } else {
@@ -4113,11 +4274,13 @@
     const waterResp = cfg.hasWater ? document.getElementById('waterResponsible').value.trim() : '';
     const envResp = hasEnv ? document.getElementById('environmentResponsible').value.trim() : (waterResp || duty.titular || 'Operario OI');
 
-    // Si es 2da muestra del mismo día, añadir etiqueta [2da muestra] en la observación de agua
+    // Observación limpia para la 2da muestra del mismo día
     let waterObsText = cfg.hasWater ? document.getElementById('waterObservation').value.trim() : '';
     if (check && check.isSecondSample && cfg.hasWater) {
-      if (!waterObsText.toLowerCase().includes('2da muestra') && !waterObsText.toLowerCase().includes('segunda muestra')) {
-        waterObsText = waterObsText ? `[2da muestra] ${waterObsText}` : '[2da muestra] Verificación posterior';
+      if (!waterObsText) {
+        waterObsText = '2da muestra';
+      } else if (!waterObsText.toLowerCase().includes('2da muestra') && !waterObsText.toLowerCase().includes('segunda muestra')) {
+        waterObsText = `2da muestra - ${waterObsText}`;
       }
     }
 
@@ -4835,7 +4998,7 @@
   ['searchHistory', 'filterEnvironment', 'filterStatus', 'filterDate'].forEach(id => document.getElementById(id).addEventListener('input', renderHistoryTable));
   ['repEnvFilter', 'repDateFrom', 'repDateTo', 'repRespFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderReportsView));
   ['calMonthSelect', 'calYearInput'].forEach(id => document.getElementById(id).addEventListener('change', renderProgramacionView));
-  window.addEventListener('resize', drawControlChart);
+  window.addEventListener('resize', () => { if (controlChartInstance) controlChartInstance.resize(); });
 
   (async function init() {
     const now = new Date();
