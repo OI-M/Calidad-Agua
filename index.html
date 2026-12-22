@@ -621,6 +621,30 @@
       border-color: #d58a2b;
     }
 
+    .action-chip-btn.save-chip {
+      border-color: #bde5d2;
+      background: #e7f6ef;
+      color: #16845d;
+    }
+
+    .action-chip-btn.save-chip:hover {
+      background: #16845d;
+      color: white;
+      border-color: #16845d;
+    }
+
+    .action-chip-btn.del-chip {
+      border-color: #f3c6c9;
+      background: #fdeeee;
+      color: #c94e54;
+    }
+
+    .action-chip-btn.del-chip:hover {
+      background: #c94e54;
+      color: white;
+      border-color: #c94e54;
+    }
+
     .table-actions-cell {
       display: inline-flex;
       align-items: center;
@@ -1456,10 +1480,12 @@
     .env-card p { color: var(--muted); font-size: 10px; margin: 0; }
     .env-detail { border-top: 1px solid var(--line); padding-top: 12px; color: #6f7f90; font-size: 11px; line-height: 1.8; }
 
-    /* INSTRUMENTOS METROLÓGICOS */
+    /* INSTRUMENTOS METROLÓGICOS Y TABLA EDITABLE DE PERSONAL */
     .inst-table input[type="text"],
+    .inst-table input[type="email"],
     .inst-table input[type="date"],
-    .inst-table input[type="number"] {
+    .inst-table input[type="number"],
+    .inst-table select {
       padding: 7px 9px;
       border: 1px solid #dfe6ee;
       border-radius: 6px;
@@ -1470,7 +1496,15 @@
       min-width: 105px;
     }
 
-    .inst-table input:disabled {
+    .inst-table input:focus,
+    .inst-table select:focus {
+      border-color: var(--blue);
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(40,120,208,.1);
+    }
+
+    .inst-table input:disabled,
+    .inst-table select:disabled {
       background: #f4f7fb;
       color: #6c7c8e;
       border-color: #e6ecf2;
@@ -1687,10 +1721,26 @@
     .tolerance-stepper-box { display: flex; align-items: center; gap: 8px; }
     .step-btn { width: 36px; height: 36px; border: 1px solid #cbd5e1; background: #f8fafc; color: var(--navy); border-radius: 8px; font-size: 16px; font-weight: 800; display: grid; place-items: center; transition: .15s; }
     .step-btn:hover { background: var(--blue-light); border-color: var(--blue); color: var(--blue); }
-    .staff-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .staff-chip { display: inline-flex; align-items: center; gap: 8px; background: #f0f5fb; border: 1px solid #d5e3f4; color: var(--navy); padding: 6px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-    .staff-chip small { color: var(--muted); font-weight: 400; font-size: 10.5px; }
-    .staff-chip button { border: 0; background: none; color: var(--red); font-weight: 800; padding: 0 2px; font-size: 12px; }
+    .add-staff-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 1.3fr auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .add-staff-row input, .add-staff-row select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #dfe6ee;
+      border-radius: 8px;
+      font-size: 12px;
+      background: white;
+      color: var(--navy);
+    }
     .backup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .backup-card { background: white; border: 1px solid var(--line); border-radius: 13px; padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 15px; }
     .backup-card-top { display: flex; align-items: flex-start; gap: 13px; }
@@ -1826,6 +1876,7 @@
       .dashboard-grid, .calc-grid { grid-template-columns: 1fr; }
       .form-layout { grid-template-columns: 1fr; }
       .config-cards, .backup-grid { grid-template-columns: 1fr; }
+      .add-staff-row { grid-template-columns: 1fr 1fr; }
     }
 
     @media(max-width:760px) {
@@ -1848,6 +1899,7 @@
       .config-param-row { grid-template-columns: 1fr 1fr; }
       .config-param-label { grid-column: 1 / -1; }
       .config-na-box { grid-column: 1 / -1; }
+      .add-staff-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -2943,18 +2995,38 @@
           </form>
         </div>
 
+        <!-- CATÁLOGO EDITABLE DE TÉCNICOS, ROLES Y CORREOS OUTLOOK (EXCLUSIVO ADMINISTRADOR) -->
         <div class="config-section-header">
           <h2>Catálogo de técnicos y correos Outlook (Recordatorios 8:00 AM)</h2>
-          <p>Registra el correo corporativo Outlook de cada técnico para los recordatorios automáticos.</p>
+          <p>Agrega o edita directamente el <b>nombre</b>, el <b>rol</b> y el <b>correo corporativo Outlook</b> de cada inspector. Cada cambio se sincroniza con la tabla <code>personal</code> en Supabase.</p>
         </div>
 
         <div class="panel">
-          <div style="display:flex;gap:10px;max-width:740px;flex-wrap:wrap;margin-bottom:10px;">
-            <input type="text" id="newStaffInput" placeholder="Nombre completo del técnico..." style="flex:1.2;min-width:190px;padding:10px 12px;border:1px solid #dfe6ee;border-radius:8px;font-size:12px;">
-            <input type="email" id="newStaffEmailInput" placeholder="correo@empresa.com" style="flex:1.2;min-width:200px;padding:10px 12px;border:1px solid #dfe6ee;border-radius:8px;font-size:12px;">
-            <button type="button" class="primary-btn" id="addStaffBtn">＋ Agregar / Actualizar técnico</button>
+          <div class="add-staff-row">
+            <input type="text" id="newStaffInput" placeholder="Nombre completo del técnico / inspector...">
+            <select id="newStaffRoleInput">
+              <option value="Técnico">Técnico</option>
+              <option value="Inspector">Inspector</option>
+              <option value="Operario">Operario</option>
+              <option value="Administrador">Administrador</option>
+            </select>
+            <input type="email" id="newStaffEmailInput" placeholder="correo@empresa.com">
+            <button type="button" class="primary-btn" id="addStaffBtn">＋ Agregar técnico</button>
           </div>
-          <div class="staff-chips" id="staffChipsContainer"></div>
+
+          <div class="table-scroll">
+            <table class="inst-table">
+              <thead>
+                <tr>
+                  <th style="width:28%;">NOMBRE DEL INSPECTOR / TÉCNICO</th>
+                  <th style="width:18%;">ROL</th>
+                  <th style="width:34%;">CORREO OUTLOOK</th>
+                  <th style="width:20%;">ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="staffTableBody"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="config-section-header">
@@ -3197,13 +3269,13 @@
   const DAYS_ES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
   const DEFAULT_STAFF = [
-    { nombre: 'Rene Rodríguez', correo_outlook: 'rrodriguez@tuempresa.com' },
-    { nombre: 'Sandro Calero', correo_outlook: 'scalero@tuempresa.com' },
-    { nombre: 'Enrique Canchari', correo_outlook: 'ecanchari@tuempresa.com' },
-    { nombre: 'Marcelino Najarro', correo_outlook: 'mnajarro@tuempresa.com' },
-    { nombre: 'Peter Quispe', correo_outlook: 'pquispe@tuempresa.com' },
-    { nombre: 'Carlos Cuenca', correo_outlook: 'ccuenca@tuempresa.com' },
-    { nombre: 'Inés Apaza', correo_outlook: 'iapaza@tuempresa.com' }
+    { nombre: 'Rene Rodríguez', rol: 'Técnico', correo_outlook: 'rrodriguez@tuempresa.com' },
+    { nombre: 'Sandro Calero', rol: 'Técnico', correo_outlook: 'scalero@tuempresa.com' },
+    { nombre: 'Enrique Canchari', rol: 'Técnico', correo_outlook: 'ecanchari@tuempresa.com' },
+    { nombre: 'Marcelino Najarro', rol: 'Técnico', correo_outlook: 'mnajarro@tuempresa.com' },
+    { nombre: 'Peter Quispe', rol: 'Técnico', correo_outlook: 'pquispe@tuempresa.com' },
+    { nombre: 'Carlos Cuenca', rol: 'Técnico', correo_outlook: 'ccuenca@tuempresa.com' },
+    { nombre: 'Inés Apaza', rol: 'Técnico', correo_outlook: 'iapaza@tuempresa.com' }
   ];
 
   const DEFAULT_CONFIG = {
@@ -3242,7 +3314,6 @@
 
     function step(now) {
       const progress = Math.min((now - startTime) / duration, 1);
-      // Easing suave (easeOutCubic)
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = Math.round(eased * end);
       el.textContent = current + suffix;
@@ -3481,7 +3552,14 @@
     try {
       const { data: staffData, error: staffErr } = await supabaseClient.from('personal').select('*').eq('activo', true).order('id', { ascending: true });
       if (staffErr) throw staffErr;
-      if (staffData && staffData.length > 0) appState.staff = staffData.map(s => ({ id: s.id, nombre: s.nombre, correo_outlook: s.correo_outlook || '' }));
+      if (staffData && staffData.length > 0) {
+        appState.staff = staffData.map(s => ({
+          id: s.id,
+          nombre: s.nombre,
+          rol: s.rol || 'Técnico',
+          correo_outlook: s.correo_outlook || ''
+        }));
+      }
 
       const { data: cfgData, error: cfgErr } = await supabaseClient.from('configuracion_oi').select('*');
       if (!cfgErr && cfgData && cfgData.length > 0) {
@@ -3889,7 +3967,6 @@
     let openDeviations = 0, totalNonCompliant = 0;
     appState.records.forEach(r => { if (!evaluateRecord(r).compliant) { totalNonCompliant++; if (!r.capa || !r.capa.closed) openDeviations++; } });
 
-    // Animación ascendente en las 4 tarjetas KPI
     animateKpiNumber('kpiTotal', appState.records.length);
     animateKpiNumber('kpiPendingTasks', pendingCount);
     animateKpiNumber('kpiNonCompliant', openDeviations);
@@ -4120,7 +4197,6 @@
     const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false, duty = getDutyForDateAndEnv(dateISO, env);
     const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
 
-    // Detectar si es 2da muestra del mismo día y ambiente
     const existingToday = getExistingSamplesForEnvDate(env, dateISO);
     if (secondBanner) {
       if (existingToday.length > 0 && cfg.hasWater) {
@@ -4274,7 +4350,6 @@
     const waterResp = cfg.hasWater ? document.getElementById('waterResponsible').value.trim() : '';
     const envResp = hasEnv ? document.getElementById('environmentResponsible').value.trim() : (waterResp || duty.titular || 'Operario OI');
 
-    // Observación limpia para la 2da muestra del mismo día
     let waterObsText = cfg.hasWater ? document.getElementById('waterObservation').value.trim() : '';
     if (check && check.isSecondSample && cfg.hasWater) {
       if (!waterObsText) {
@@ -4844,34 +4919,142 @@
     downloadFile(`Programacion_Cloro_${MONTHS_ES[month]}_${year}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
   }
 
-  function renderStaffDatalistAndChips() {
-    document.getElementById('staffDatalist').innerHTML = appState.staff.map(s => `<option value="${s.nombre}"></option>`).join('');
+  // =========================================================================
+  // CATÁLOGO EDITABLE DE TÉCNICOS, ROLES Y CORREOS OUTLOOK (SOLO ADMINISTRADOR)
+  // =========================================================================
+  function renderStaffDatalistAndTable() {
+    document.getElementById('staffDatalist').innerHTML = appState.staff.map(s => `<option value="${escapeHtml(s.nombre)}"></option>`).join('');
+    const tbody = document.getElementById('staffTableBody');
+    if (!tbody) return;
     const isAdmin = appState.role === 'admin';
-    document.getElementById('staffChipsContainer').innerHTML = appState.staff.map(s => `<span class="staff-chip"><span>${s.nombre}</span>${s.correo_outlook ? `<small>(${s.correo_outlook})</small>` : '<small>(sin correo)</small>'}${isAdmin ? `<button type="button" onclick="removeStaffMember('${s.nombre.replace(/'/g, "\\'")}')">✕</button>` : ''}</span>`).join('');
+    const rolesList = ['Técnico', 'Inspector', 'Operario', 'Administrador'];
+
+    if (!appState.staff.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No hay personal registrado en el catálogo.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = appState.staff.map((s, idx) => {
+      const currentRole = s.rol || 'Técnico';
+      const roleOptions = rolesList.map(r => `<option value="${r}" ${r === currentRole ? 'selected' : ''}>${r}</option>`).join('');
+      const dis = isAdmin ? '' : 'disabled';
+      return `
+        <tr data-staff-idx="${idx}">
+          <td><input type="text" class="st-name" value="${escapeHtml(s.nombre)}" ${dis}></td>
+          <td><select class="st-role" ${dis}>${roleOptions}</select></td>
+          <td><input type="email" class="st-email" value="${escapeHtml(s.correo_outlook || '')}" placeholder="correo@empresa.com" ${dis}></td>
+          <td>
+            <div class="table-actions-cell">
+              ${isAdmin ? `<button type="button" class="action-chip-btn save-chip" onclick="saveStaffRow(${idx})">💾 Guardar</button>` : ''}
+              ${isAdmin ? `<button type="button" class="action-chip-btn del-chip" onclick="removeStaffMember(${idx})" title="Desactivar técnico">✕</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function saveStaffRow(idx) {
+    if (appState.role !== 'admin') return;
+    const tr = document.querySelector(`#staffTableBody tr[data-staff-idx="${idx}"]`);
+    if (!tr) return;
+    const staffItem = appState.staff[idx];
+    if (!staffItem) return;
+
+    const newName = tr.querySelector('.st-name').value.trim();
+    const newRole = tr.querySelector('.st-role').value;
+    const newEmail = tr.querySelector('.st-email').value.trim();
+
+    if (!newName) {
+      showToast('⚠️ El nombre no puede estar vacío.');
+      return;
+    }
+
+    const oldName = staffItem.nombre;
+    if (supabaseClient) {
+      setCloudStatus('syncing', 'Actualizando personal...');
+      let queryError = null;
+      if (staffItem.id) {
+        const { error } = await supabaseClient
+          .from('personal')
+          .update({ nombre: newName, rol: newRole, correo_outlook: newEmail })
+          .eq('id', staffItem.id);
+        queryError = error;
+      } else {
+        const { data, error } = await supabaseClient
+          .from('personal')
+          .update({ nombre: newName, rol: newRole, correo_outlook: newEmail })
+          .eq('nombre', oldName)
+          .select();
+        queryError = error;
+        if (data && data[0]) staffItem.id = data[0].id;
+      }
+      if (queryError) {
+        setCloudStatus('offline', 'Error guardando personal');
+        showToast('⚠️ Error actualizando en Supabase: ' + (queryError.message || 'Verifica que la columna rol exista'));
+        return;
+      }
+      setCloudStatus('ok', 'Supabase blindado');
+    }
+
+    staffItem.nombre = newName;
+    staffItem.rol = newRole;
+    staffItem.correo_outlook = newEmail;
+    saveLocalCache();
+    renderStaffDatalistAndTable();
+    renderProgramacionView();
+    showToast(`✅ Datos de "${newName}" (${newRole}) actualizados en Supabase.`);
   }
 
   document.getElementById('addStaffBtn').addEventListener('click', async () => {
     if (appState.role !== 'admin') return;
-    const name = document.getElementById('newStaffInput').value.trim(), email = document.getElementById('newStaffEmailInput').value.trim();
-    if (!name) { showToast('⚠️ Escribe el nombre completo del técnico.'); return; }
+    const name = document.getElementById('newStaffInput').value.trim();
+    const role = document.getElementById('newStaffRoleInput').value || 'Técnico';
+    const email = document.getElementById('newStaffEmailInput').value.trim();
+    if (!name) { showToast('⚠️ Escribe el nombre completo del técnico / inspector.'); return; }
+
     if (supabaseClient) {
-      const { data, error } = await supabaseClient.from('personal').upsert({ nombre: name, correo_outlook: email, activo: true }, { onConflict: 'nombre' }).select();
-      if (error) { showToast('⚠️ Error guardando técnico.'); return; }
+      setCloudStatus('syncing', 'Guardando técnico...');
+      const { data, error } = await supabaseClient
+        .from('personal')
+        .upsert({ nombre: name, rol: role, correo_outlook: email, activo: true }, { onConflict: 'nombre' })
+        .select();
+      if (error) {
+        setCloudStatus('offline', 'Error guardando técnico');
+        showToast('⚠️ Error guardando técnico: ' + (error.message || 'Verifica la columna rol en Supabase'));
+        return;
+      }
+      setCloudStatus('ok', 'Supabase blindado');
       if (data && data[0]) {
         const idx = appState.staff.findIndex(s => s.nombre.toLowerCase() === name.toLowerCase());
-        if (idx >= 0) appState.staff[idx] = { id: data[0].id, nombre: name, correo_outlook: email };
-        else appState.staff.push({ id: data[0].id, nombre: name, correo_outlook: email });
+        if (idx >= 0) appState.staff[idx] = { id: data[0].id, nombre: name, rol: role, correo_outlook: email };
+        else appState.staff.push({ id: data[0].id, nombre: name, rol: role, correo_outlook: email });
       }
+    } else {
+      appState.staff.push({ nombre: name, rol: role, correo_outlook: email });
     }
-    document.getElementById('newStaffInput').value = ''; document.getElementById('newStaffEmailInput').value = '';
-    saveLocalCache(); renderStaffDatalistAndChips(); renderProgramacionView(); showToast(`✅ Técnico "${name}" guardado.`);
+
+    document.getElementById('newStaffInput').value = '';
+    document.getElementById('newStaffEmailInput').value = '';
+    saveLocalCache();
+    renderStaffDatalistAndTable();
+    renderProgramacionView();
+    showToast(`✅ "${name}" (${role}) guardado en Supabase.`);
   });
 
-  async function removeStaffMember(name) {
-    if (appState.role !== 'admin' || !confirm(`¿Desactivar a ${name}?`)) return;
-    if (supabaseClient) await supabaseClient.from('personal').update({ activo: false }).eq('nombre', name);
-    appState.staff = appState.staff.filter(s => s.nombre !== name);
-    saveLocalCache(); renderStaffDatalistAndChips(); renderProgramacionView();
+  async function removeStaffMember(idx) {
+    if (appState.role !== 'admin') return;
+    const staffItem = appState.staff[idx];
+    if (!staffItem || !confirm(`¿Desactivar a ${staffItem.nombre} del catálogo?`)) return;
+    if (supabaseClient) {
+      if (staffItem.id) await supabaseClient.from('personal').update({ activo: false }).eq('id', staffItem.id);
+      else await supabaseClient.from('personal').update({ activo: false }).eq('nombre', staffItem.nombre);
+    }
+    appState.staff.splice(idx, 1);
+    saveLocalCache();
+    renderStaffDatalistAndTable();
+    renderProgramacionView();
+    showToast(`🗑️ "${staffItem.nombre}" desactivado.`);
   }
 
   function toggleElevatedTankEnv(checked) {
@@ -4896,7 +5079,7 @@
     document.getElementById('omissionScopeSelect').value = appState.config.omissionScope || 'monthly';
     document.getElementById('omissionStartDateInput').value = appState.config.omissionStartDate || '2026-12-01';
     document.getElementById('chlorineToleranceInput').value = Number(appState.config.chlorineTolerance ?? 0.15).toFixed(2);
-    renderStaffDatalistAndChips();
+    renderStaffDatalistAndTable();
     document.getElementById('backupRecordsCount').textContent = appState.records.length;
     document.getElementById('backupSchedulesCount').textContent = Object.keys(appState.schedules).length;
   }
@@ -4981,7 +5164,7 @@
   });
 
   function renderAll() {
-    renderStaffDatalistAndChips(); renderDashboard(); renderHistoryTable(); renderEnvironmentsView(); renderInstrumentsTable(); renderProgramacionView(); renderReportsView(); renderConfigView();
+    renderStaffDatalistAndTable(); renderDashboard(); renderHistoryTable(); renderEnvironmentsView(); renderInstrumentsTable(); renderProgramacionView(); renderReportsView(); renderConfigView();
   }
 
   document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.view)));
