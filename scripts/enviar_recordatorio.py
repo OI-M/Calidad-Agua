@@ -2,7 +2,6 @@ import os
 import json
 import smtplib
 import urllib.request
-import urllib.parse
 from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -16,7 +15,7 @@ SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip()
 
-# IMPORTANTE: Aquí va tu correo REAL VERIFICADO en Brevo (no @smtp-brevo.com)
+# Correo REAL VERIFICADO en Brevo
 SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh16227@gmail.com").strip()
 
 HEADERS = {
@@ -31,13 +30,63 @@ def supabase_get(endpoint):
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
+def normalizar(texto):
+    return (str(texto) if texto is not None else "").strip().lower()
+
+def buscar_correo_persona(valor, personal_por_id, personal_por_nombre):
+    """Busca el correo de una persona por ID o por nombre."""
+    if valor is None or str(valor).strip() == "":
+        return None
+    clave_str = str(valor).strip()
+    if clave_str in personal_por_id:
+        return personal_por_id[clave_str]
+    clave_norm = normalizar(clave_str)
+    if clave_norm in personal_por_nombre:
+        return personal_por_nombre[clave_norm]
+    # Búsqueda parcial por nombre/apellido si no coincide exacto
+    for nombre_norm, info in personal_por_nombre.items():
+        if clave_norm in nombre_norm or nombre_norm in clave_norm:
+            return info
+    return None
+
+def fila_corresponde_a_hoy(fila, hoy_date, hoy_str):
+    """Evalúa si una fila de programacion_semanal aplica para la fecha de hoy."""
+    # Caso 1: Columna de fecha exacta
+    for col in ("fecha", "dia"):
+        val = fila.get(col)
+        if val and str(val).startswith(hoy_str):
+            return True
+
+    # Caso 2: Rango fecha_inicio / fecha_fin
+    f_ini = fila.get("fecha_inicio") or fila.get("inicio_semana") or fila.get("semana_inicio")
+    f_fin = fila.get("fecha_fin") or fila.get("fin_semana") or fila.get("semana_fin")
+    if f_ini and f_fin:
+        try:
+            d_ini = datetime.strptime(str(f_ini)[:10], "%Y-%m-%d").date()
+            d_fin = datetime.strptime(str(f_fin)[:10], "%Y-%m-%d").date()
+            return d_ini <= hoy_date <= d_fin
+        except ValueError:
+            pass
+
+    # Caso 3: Número de semana ISO del año (ej. columna 'semana' o 'nro_semana')
+    sem = fila.get("semana") or fila.get("nro_semana") or fila.get("numero_semana")
+    if sem is not None:
+        try:
+            if int(sem) == hoy_date.isocalendar()[1]:
+                return True
+        except ValueError:
+            pass
+
+    return False
+
 def main():
     # Fecha actual en hora de Perú (UTC-5)
     ahora_pe = datetime.utcnow() - timedelta(hours=5)
+    hoy_date = ahora_pe.date()
     hoy_str = ahora_pe.strftime("%Y-%m-%d")
     fecha_formato = ahora_pe.strftime("%d/%m/%Y")
 
-    # 1. Leer configuración global de Supabase
+    # 1. Leer configuración global y validar feriados
     try:
         cfg_rows = supabase_get("configuracion_oi?clave=eq.global&select=valor")
         cfg = cfg_rows[0]["valor"] if cfg_rows else {}
@@ -45,51 +94,87 @@ def main():
         print(f"Aviso al leer configuracion_oi: {e}")
         cfg = {}
 
-    # Verificar si hoy es feriado
-    feriados = cfg.get("feriados", [])
-    if hoy_str in feriados:
+    if hoy_str in cfg.get("feriados", []):
         print(f"Hoy ({hoy_str}) es feriado. No se envía recordatorio.")
         return
 
-    # 2. Leer catálogo de personal desde Supabase
+    # 2. Leer catálogo de personal e indexar por ID y nombre
     personal = supabase_get("personal?select=*")
-
-    destinatarios_to = []
+    personal_por_id = {}
+    personal_por_nombre = {}
     destinatarios_cc = []
 
     for p in personal:
-        # Omitir personal inactivo si la columna existe
         if p.get("activo") is False:
             continue
-
         correo = (p.get("correo_outlook") or p.get("correo") or p.get("email") or "").strip()
-        rol = (p.get("rol") or "").strip().lower()
-        if not correo or "@" not in correo:
+        nombre = (p.get("nombre") or "").strip()
+        rol = normalizar(p.get("rol"))
+        pid = str(p.get("id", "")).strip()
+
+        if not correo or "@" not in correo or "@tuempresa.com" in correo:
             continue
 
-        # Ignorar correos de ejemplo si quedara alguno
-        if "@tuempresa.com" in correo:
-            continue
+        info = {"nombre": nombre, "correo": correo, "rol": rol}
+        if pid:
+            personal_por_id[pid] = info
+        if nombre:
+            personal_por_nombre[normalizar(nombre)] = info
 
-        if rol in ("titular", "suplente", "almacen", "almacén", "técnico", "tecnico"):
-            destinatarios_to.append(correo)
-        elif rol in ("administrador", "admin", "supervisor"):
+        if rol in ("administrador", "admin", "supervisor"):
             destinatarios_cc.append(correo)
 
-    # Eliminar duplicados manteniendo orden
-    destinatarios_to = list(dict.fromkeys(destinatarios_to))
-    destinatarios_cc = list(dict.fromkeys(destinatarios_cc))
+    # 3. Leer programacion_semanal y encontrar turno de hoy
+    programacion = supabase_get("programacion_semanal?select=*")
+    fila_hoy = None
+    for fila in programacion:
+        if fila_corresponde_a_hoy(fila, hoy_date, hoy_str):
+            fila_hoy = fila
+            break
 
-    if not destinatarios_to and not destinatarios_cc:
-        print("No se encontraron correos válidos en la tabla personal.")
+    destinatarios_to = []
+    nombre_titular = "No asignado"
+    nombre_suplente = "No asignado"
+
+    if fila_hoy:
+        print(f"Programación encontrada para hoy ({hoy_str}): {fila_hoy}")
+        # Buscar campos de Titular y Suplente
+        val_titular = (
+            fila_hoy.get("titular_id")
+            or fila_hoy.get("personal_titular_id")
+            or fila_hoy.get("titular")
+            or fila_hoy.get("inspector_titular")
+        )
+        val_suplente = (
+            fila_hoy.get("suplente_id")
+            or fila_hoy.get("personal_suplente_id")
+            or fila_hoy.get("suplente")
+            or fila_hoy.get("inspector_suplente")
+        )
+
+        info_t = buscar_correo_persona(val_titular, personal_por_id, personal_por_nombre)
+        info_s = buscar_correo_persona(val_suplente, personal_por_id, personal_por_nombre)
+
+        if info_t:
+            destinatarios_to.append(info_t["correo"])
+            nombre_titular = info_t["nombre"]
+        if info_s:
+            destinatarios_to.append(info_s["correo"])
+            nombre_suplente = info_s["nombre"]
+    else:
+        print(f"No se encontró programación para hoy ({hoy_str}) en programacion_semanal.")
+        if programacion:
+            print(f"Columnas disponibles en programacion_semanal: {list(programacion[0].keys())}")
         return
 
-    # Si no hay 'To', mover los 'CC' a 'To'
-    if not destinatarios_to:
-        destinatarios_to = destinatarios_cc
-        destinatarios_cc = []
+    destinatarios_to = list(dict.fromkeys(destinatarios_to))
+    destinatarios_cc = list(dict.fromkeys(c for c in destinatarios_cc if c not in destinatarios_to))
 
-    # 3. Construir el correo HTML
+    if not destinatarios_to:
+        print("Se encontró la programación de hoy, pero el Titular/Suplente no tienen correo válido (o tienen @tuempresa.com).")
+        return
+
+    # 4. Construir el correo HTML
     asunto = f"Recordatorio 8:00 AM: Verificación Ambiental y Cloro ({fecha_formato})"
 
     html = f"""
@@ -98,6 +183,10 @@ def main():
         <h2 style="color: #0369a1; margin-bottom: 8px;">Recordatorio Diario OI — {fecha_formato}</h2>
         <p>Buenos días,</p>
         <p>Se recuerda realizar las actividades programadas para hoy en el marco de la <strong>Verificación Ambiental y Cloro</strong>:</p>
+        <p style="background: #f0f9ff; padding: 10px 14px; border-left: 4px solid #0284c7; margin: 12px 0;">
+          <strong>Titular de turno:</strong> {nombre_titular}<br>
+          <strong>Suplente de turno:</strong> {nombre_suplente}
+        </p>
         <ul>
           <li>Registro de condiciones ambientales en los puntos asignados.</li>
           <li>Control y registro de cloro residual libre.</li>
@@ -128,13 +217,13 @@ def main():
 
     todos_destinatarios = list(dict.fromkeys(destinatarios_to + destinatarios_cc))
 
-    # 4. Enviar mediante SMTP (Brevo)
+    # 5. Enviar mediante SMTP (Brevo)
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
         server.starttls()
         server.login(SMTP_USER, SMTP_PASS)
         server.sendmail(SMTP_FROM, todos_destinatarios, msg.as_string())
 
-    print(f"Correo enviado exitosamente desde {SMTP_FROM} a: {destinatarios_to} (CC: {destinatarios_cc})")
+    print(f"Correo enviado exitosamente desde {SMTP_FROM} a Titular/Suplente: {destinatarios_to} (CC: {destinatarios_cc})")
 
 if __name__ == "__main__":
     main()
