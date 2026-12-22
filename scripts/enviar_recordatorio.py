@@ -17,7 +17,7 @@ SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip()
 
 # IMPORTANTE: Aquí va tu correo REAL VERIFICADO en Brevo (no @smtp-brevo.com)
-SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh@gmail.com").strip()
+SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh16227@gmail.com").strip()
 
 HEADERS = {
     "apikey": SUPABASE_KEY,
