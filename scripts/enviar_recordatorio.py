@@ -43,40 +43,23 @@ def buscar_correo_persona(valor, personal_por_id, personal_por_nombre):
     clave_norm = normalizar(clave_str)
     if clave_norm in personal_por_nombre:
         return personal_por_nombre[clave_norm]
-    # Búsqueda parcial por nombre/apellido si no coincide exacto
     for nombre_norm, info in personal_por_nombre.items():
         if clave_norm in nombre_norm or nombre_norm in clave_norm:
             return info
     return None
 
-def fila_corresponde_a_hoy(fila, hoy_date, hoy_str):
+def fila_corresponde_a_hoy(fila, hoy_date):
     """Evalúa si una fila de programacion_semanal aplica para la fecha de hoy."""
-    # Caso 1: Columna de fecha exacta
-    for col in ("fecha", "dia"):
-        val = fila.get(col)
-        if val and str(val).startswith(hoy_str):
-            return True
-
-    # Caso 2: Rango fecha_inicio / fecha_fin
-    f_ini = fila.get("fecha_inicio") or fila.get("inicio_semana") or fila.get("semana_inicio")
-    f_fin = fila.get("fecha_fin") or fila.get("fin_semana") or fila.get("semana_fin")
-    if f_ini and f_fin:
+    anchor = fila.get("semana_anchor")
+    if anchor:
         try:
-            d_ini = datetime.strptime(str(f_ini)[:10], "%Y-%m-%d").date()
-            d_fin = datetime.strptime(str(f_fin)[:10], "%Y-%m-%d").date()
-            return d_ini <= hoy_date <= d_fin
-        except ValueError:
-            pass
-
-    # Caso 3: Número de semana ISO del año (ej. columna 'semana' o 'nro_semana')
-    sem = fila.get("semana") or fila.get("nro_semana") or fila.get("numero_semana")
-    if sem is not None:
-        try:
-            if int(sem) == hoy_date.isocalendar()[1]:
+            d_anchor = datetime.strptime(str(anchor)[:10], "%Y-%m-%d").date()
+            if d_anchor <= hoy_date <= (d_anchor + timedelta(days=6)):
+                return True
+            if d_anchor.isocalendar()[:2] == hoy_date.isocalendar()[:2]:
                 return True
         except ValueError:
             pass
-
     return False
 
 def main():
@@ -128,7 +111,7 @@ def main():
     programacion = supabase_get("programacion_semanal?select=*")
     fila_hoy = None
     for fila in programacion:
-        if fila_corresponde_a_hoy(fila, hoy_date, hoy_str):
+        if fila_corresponde_a_hoy(fila, hoy_date):
             fila_hoy = fila
             break
 
@@ -138,19 +121,8 @@ def main():
 
     if fila_hoy:
         print(f"Programación encontrada para hoy ({hoy_str}): {fila_hoy}")
-        # Buscar campos de Titular y Suplente
-        val_titular = (
-            fila_hoy.get("titular_id")
-            or fila_hoy.get("personal_titular_id")
-            or fila_hoy.get("titular")
-            or fila_hoy.get("inspector_titular")
-        )
-        val_suplente = (
-            fila_hoy.get("suplente_id")
-            or fila_hoy.get("personal_suplente_id")
-            or fila_hoy.get("suplente")
-            or fila_hoy.get("inspector_suplente")
-        )
+        val_titular = fila_hoy.get("titular")
+        val_suplente = fila_hoy.get("suplente")
 
         info_t = buscar_correo_persona(val_titular, personal_por_id, personal_por_nombre)
         info_s = buscar_correo_persona(val_suplente, personal_por_id, personal_por_nombre)
@@ -163,15 +135,13 @@ def main():
             nombre_suplente = info_s["nombre"]
     else:
         print(f"No se encontró programación para hoy ({hoy_str}) en programacion_semanal.")
-        if programacion:
-            print(f"Columnas disponibles en programacion_semanal: {list(programacion[0].keys())}")
         return
 
     destinatarios_to = list(dict.fromkeys(destinatarios_to))
     destinatarios_cc = list(dict.fromkeys(c for c in destinatarios_cc if c not in destinatarios_to))
 
     if not destinatarios_to:
-        print("Se encontró la programación de hoy, pero el Titular/Suplente no tienen correo válido (o tienen @tuempresa.com).")
+        print("Se encontró la programación de hoy, pero el Titular/Suplente no tienen correo válido.")
         return
 
     # 4. Construir el correo HTML
