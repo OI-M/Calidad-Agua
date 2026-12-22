@@ -17,7 +17,7 @@ SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip()
 
 # IMPORTANTE: Aquí va tu correo REAL VERIFICADO en Brevo (no @smtp-brevo.com)
-SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh16227@gmail.com").strip()
+SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh@gmail.com").strip()
 
 HEADERS = {
     "apikey": SUPABASE_KEY,
@@ -58,7 +58,11 @@ def main():
     destinatarios_cc = []
 
     for p in personal:
-        correo = (p.get("correo") or p.get("email") or "").strip()
+        # Omitir personal inactivo si la columna existe
+        if p.get("activo") is False:
+            continue
+
+        correo = (p.get("correo_outlook") or p.get("correo") or p.get("email") or "").strip()
         rol = (p.get("rol") or "").strip().lower()
         if not correo or "@" not in correo:
             continue
@@ -67,7 +71,7 @@ def main():
         if "@tuempresa.com" in correo:
             continue
 
-        if rol in ("titular", "suplente", "almacen", "almacén"):
+        if rol in ("titular", "suplente", "almacen", "almacén", "técnico", "tecnico"):
             destinatarios_to.append(correo)
         elif rol in ("administrador", "admin", "supervisor"):
             destinatarios_cc.append(correo)
