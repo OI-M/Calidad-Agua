@@ -874,7 +874,25 @@
             <input id="filterDate" type="date" title="Filtrar por fecha">
           </div>
           <div class="table-scroll">
-            <table><thead><tr><th>N°</th><th>FECHA</th><th>HORA</th><th>AMBIENTE</th><th>TEMP. CORR. °C</th><th>HUMEDAD %</th><th>CLORO mg/L</th><th>CONFORMIDAD</th><th>RESPONSABLE</th><th>ACCIONES</th></tr></thead><tbody id="historyTable"></tbody></table>
+            <table>
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>FECHA</th>
+                  <th>HORA</th>
+                  <th>AMBIENTE</th>
+                  <th>TEMP. CORR. °C</th>
+                  <th>HUMEDAD %</th>
+                  <th>CLORO mg/L</th>
+                  <th>HIPOCL. mL</th>
+                  <th>OBSERVACIONES</th>
+                  <th>CONFORMIDAD</th>
+                  <th>RESPONSABLE</th>
+                  <th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="historyTable"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -1851,7 +1869,7 @@
     } catch (err) { alert('⚠️ Error al guardar: ' + (err.message || err)); } finally { btn.disabled = false; btn.textContent = 'Guardar registro'; }
   });
 
-  /* HISTORIAL */
+  /* HISTORIAL (CON HIPOCLORITO Y OBSERVACIONES) */
   function getFilteredHistory() {
     const q = document.getElementById('searchHistory').value.toLowerCase().trim(), env = document.getElementById('filterEnvironment').value, st = document.getElementById('filterStatus').value, dt = document.getElementById('filterDate').value;
     return appState.records.filter(r =>
@@ -1859,18 +1877,46 @@
       (!dt || r.date === dt) &&
       (st !== 'CONFORME' || evaluateRecord(r).compliant) &&
       (st !== 'NO CONFORME' || !evaluateRecord(r).compliant) &&
-      (!q || `${r.environment} ${r.environmental_responsible} ${r.water_responsible || ''}`.toLowerCase().includes(q))
+      (!q || `${r.environment} ${r.environmental_responsible} ${r.water_responsible || ''} ${r.environmental_observation || ''} ${r.water_observation || ''}`.toLowerCase().includes(q))
     );
   }
   function renderHistoryTable() {
     const tbody = document.getElementById('historyTable'), list = getFilteredHistory(), isAdmin = appState.role === 'admin';
-    if (!list.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No se encontraron registros.</td></tr>`; return; }
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="12" class="empty-state">No se encontraron registros.</td></tr>`;
+      return;
+    }
     tbody.innerHTML = list.map((r, idx) => {
       const ev = evaluateRecord(r), corrTemp = r.temperature !== null ? Number(r.corrected_temperature ?? r.temperature) : NaN;
       const secondTag = isSecondSampleRecord(r) ? ' <span class="badge badge-blue">2da</span>' : '';
       const editedTag = (Array.isArray(r.edit_history) && r.edit_history.length) ? ' <span title="Registro editado" style="color:var(--blue);">✎</span>' : '';
       const statusHtml = ev.compliant ? '<span class="badge badge-ok">CONFORME</span>' : (r.capa?.closed ? '<span class="badge badge-warn">NO CONF. (CERRADA)</span>' : '<span class="badge badge-fail">NO CONFORME</span>');
-      return `<tr><td>${list.length - idx}${editedTag}</td><td class="table-strong">${formatDateDisplay(r.date)}</td><td>${r.time}</td><td>${r.environment}${secondTag}</td><td class="${ev.tempOk ? '' : 'val-fail'}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td><td class="${ev.humOk ? '' : 'val-fail'}">${r.humidity !== null ? Number(r.humidity).toFixed(1) : 'N/A'}</td><td class="${ev.chlorineOk ? '' : 'val-fail'}">${r.chlorine !== null ? Number(r.chlorine).toFixed(2) : 'N/A'}</td><td>${statusHtml}</td><td>${escapeHtml(r.environmental_responsible)}</td><td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${isAdmin ? `<button type="button" class="action-chip-btn edit-chip" onclick="openEditModal(${r.id})">✎ Editar</button>` : ''}</div></td></tr>`;
+
+      const hypoTxt = (r.environment === 'Almacén')
+        ? '<span class="obs-cell-empty">N/A</span>'
+        : ((r.hypochlorite !== null && r.hypochlorite !== '' && r.hypochlorite !== undefined) ? `${Number(r.hypochlorite)} mL` : '—');
+
+      const obsParts = [];
+      if ((r.environmental_observation || '').trim()) obsParts.push(`<b>Amb.:</b> ${escapeHtml(r.environmental_observation.trim())}`);
+      if ((r.water_observation || '').trim()) obsParts.push(`<b>Agua:</b> ${escapeHtml(r.water_observation.trim())}`);
+      const obsHtml = obsParts.length
+        ? `<div class="obs-cell-wrap">${obsParts.join('<br>')}</div>`
+        : `<span class="obs-cell-empty">Sin observación</span>`;
+
+      return `<tr>
+        <td>${list.length - idx}${editedTag}</td>
+        <td class="table-strong">${formatDateDisplay(r.date)}</td>
+        <td>${r.time}</td>
+        <td>${r.environment}${secondTag}</td>
+        <td class="${ev.tempOk ? '' : 'val-fail'}">${!isNaN(corrTemp) ? corrTemp.toFixed(1) : 'N/A'}</td>
+        <td class="${ev.humOk ? '' : 'val-fail'}">${r.humidity !== null ? Number(r.humidity).toFixed(1) : 'N/A'}</td>
+        <td class="${ev.chlorineOk ? '' : 'val-fail'}">${r.chlorine !== null ? Number(r.chlorine).toFixed(2) : 'N/A'}</td>
+        <td>${hypoTxt}</td>
+        <td>${obsHtml}</td>
+        <td>${statusHtml}</td>
+        <td>${escapeHtml(r.environmental_responsible)}</td>
+        <td><div class="table-actions-cell"><button type="button" class="action-chip-btn" onclick="openDetailModal(${r.id})">Detalle</button>${isAdmin ? `<button type="button" class="action-chip-btn edit-chip" onclick="openEditModal(${r.id})">✎ Editar</button>` : ''}</div></td>
+      </tr>`;
     }).join('');
   }
 
