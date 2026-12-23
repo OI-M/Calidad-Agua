@@ -14,8 +14,8 @@ SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USER = os.environ["SMTP_USER"]
 SMTP_PASS = os.environ["SMTP_PASS"]
 
-# Remitente verificado en Brevo (NO usar ca2e82001@smtp-brevo.com)
-SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh16227@13250178.brevo.com")
+# Remitente verificado en Brevo
+SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh16227@13250178.brevosend.com")
 
 # Zona horaria oficial de Perú (UTC-5)
 PERU_TZ = timezone(timedelta(hours=-5))
