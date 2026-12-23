@@ -14,6 +14,9 @@ SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USER = os.environ["SMTP_USER"]
 SMTP_PASS = os.environ["SMTP_PASS"]
 
+# Remitente verificado en Brevo (NO usar ca2e82001@smtp-brevo.com)
+SMTP_FROM = os.environ.get("SMTP_FROM", "pquispeh16227@13250178.brevo.com")
+
 # Zona horaria oficial de Perú (UTC-5)
 PERU_TZ = timezone(timedelta(hours=-5))
 
@@ -55,10 +58,10 @@ def is_valid_email(email: str) -> bool:
 
 
 def enviar_correo(destinatarios: list[str], copias: list[str], asunto: str, html_body: str):
-    """Envía el correo HTML usando SMTP (Brevo)."""
+    """Envía el correo HTML usando SMTP (Brevo) con el remitente verificado."""
     msg = MIMEMultipart("alternative")
     msg["Subject"] = asunto
-    msg["From"] = SMTP_USER
+    msg["From"] = SMTP_FROM
     msg["To"] = ", ".join(destinatarios)
     if copias:
         msg["Cc"] = ", ".join(copias)
@@ -68,8 +71,9 @@ def enviar_correo(destinatarios: list[str], copias: list[str], asunto: str, html
     todos = list(dict.fromkeys(destinatarios + copias))
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as server:
         server.starttls()
+        # Se inicia sesión con SMTP_USER, pero se envía desde SMTP_FROM
         server.login(SMTP_USER, SMTP_PASS)
-        server.sendmail(SMTP_USER, todos, msg.as_string())
+        server.sendmail(SMTP_FROM, todos, msg.as_string())
 
 
 def main():
@@ -180,7 +184,7 @@ def main():
 
     enviar_correo(destinatarios, copias, asunto, html_body)
     print(
-        f"Correo enviado exitosamente desde {SMTP_USER} a Titular/Suplente: {destinatarios} (CC: {copias})"
+        f"Correo enviado exitosamente desde {SMTP_FROM} a Titular/Suplente: {destinatarios} (CC: {copias})"
     )
 
 
