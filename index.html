@@ -1169,6 +1169,15 @@
   let appState = { role: 'operario', userEmail: '', staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)), config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), schedules: {}, records: [] };
   let controlChartInstance = null;
 
+  /* FILTRO DE PERSONAL PARA ROTACIÓN DE CLORO (EXCLUYE A INÉS APAZA) */
+  function isExcludedFromChlorineRotation(name) {
+    const clean = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    return clean === 'ines apaza' || clean.includes('ines apaza');
+  }
+  function getChlorineRotationPool() {
+    return appState.staff.filter(s => !isExcludedFromChlorineRotation(s.nombre));
+  }
+
   function animateKpiNumber(elementId, targetValue, suffix = '', duration = 750) {
     const el = document.getElementById(elementId);
     if (!el) return;
@@ -1325,7 +1334,8 @@
   }
 
   async function autoSyncCurrentAndNextWeeks() {
-    if (!supabaseClient || !appState.staff.length) return;
+    const pool = getChlorineRotationPool();
+    if (!supabaseClient || !pool.length) return;
     const todayISO = getTodayISO();
     const baseAnchor = getSundayAnchor(todayISO);
     const baseDate = parseISODate(baseAnchor);
@@ -1521,7 +1531,7 @@
     }
     const anchor = getSundayAnchor(dateISO), found = appState.schedules[anchor];
     if (found) return { titular: found.titular, suplente: found.suplente, hora: found.hora_programada || '08:15', isStorage: false };
-    const staffNames = appState.staff.map(s => s.nombre);
+    const staffNames = getChlorineRotationPool().map(s => s.nombre);
     if (!staffNames.length) return { titular: '', suplente: '', hora: '08:15', isStorage: false };
     const weekIdx = Math.floor(parseISODate(anchor).getTime() / (7 * 24 * 60 * 60 * 1000));
     const idx1 = Math.abs(weekIdx) % staffNames.length;
@@ -1680,7 +1690,6 @@
     banner.className = 'schedule-assign-banner show' + (env === 'Almacén' ? ' storage-mode' : '') + (!isWorkday(dateISO) ? ' holiday' : '');
     banner.innerHTML = `<div><strong>${env === 'Almacén' ? '▣ Turno Fijo Almacén:' : '📋 Turno Semanal Asignado:'}</strong> Titular: <b>${duty.titular}</b> · Suplente: <b>${duty.suplente}</b> · Hora ref: <b>${duty.hora}</b></div>${duty.suplente ? `<button type="button" class="action-chip-btn" onclick="applySubstitute('${duty.suplente.replace(/'/g, "\\'")}')">Usar Suplente (${duty.suplente})</button>` : ''}`;
 
-    // Banner 2da muestra del día
     const existingSamples = getExistingSamplesForEnvDate(env, dateISO);
     if (existingSamples.length > 0 && cfg.hasWater && secondBanner) {
       const prev = existingSamples[0];
@@ -1728,7 +1737,6 @@
     const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false;
     const isSecondSample = getExistingSamplesForEnvDate(env, dateISO).length > 0 && cfg.hasWater;
 
-    // 1. Alerta certificado termohigrómetro
     if (hasEnv) {
       const st = getCertificateStatus(cfg.nextCalDate);
       if (st.status === 'expired') { certAlert.className = 'live-alert show fail'; certAlert.innerHTML = `<strong>⛔ Certificado vencido (${env}):</strong> ${cfg.envInstrument} (${cfg.certificate}) venció el ${formatDateDisplay(cfg.nextCalDate)}.`; }
@@ -1736,7 +1744,6 @@
       else certAlert.className = 'live-alert';
     } else certAlert.className = 'live-alert';
 
-    // 2. Alerta certificado colorímetro
     if (cfg.hasWater) {
       const colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
       const colSt = getCertificateStatus(colCfg.nextCalDate);
@@ -1756,7 +1763,6 @@
       ? (corr !== 0 ? `Factor (${corr > 0 ? '+' : ''}${corr} °C) → Temp. corregida: ${corrTemp.toFixed(1)} °C` : `Temperatura final: ${corrTemp.toFixed(1)} °C`)
       : '';
 
-    // 3. Tendencia de cloro (exenta si es 2da muestra)
     let requiresHypo = false;
     if (cfg.hasWater && !isNaN(rawChl) && !isSecondSample) {
       const prevRec = appState.records.find(r => r.environment === env && r.chlorine !== null && r.chlorine !== '');
@@ -1768,7 +1774,6 @@
       } else trendAlert.className = 'live-alert';
     } else trendAlert.className = 'live-alert';
 
-    // 4. Evaluación inmediata Conforme / No Conforme
     const hasAnyVal = (!isNaN(rawTemp) || !isNaN(rawHum) || !isNaN(rawChl));
     if (!hasAnyVal) { evalAlert.className = 'live-alert'; return { requiresHypo, isSecondSample }; }
 
@@ -1822,7 +1827,7 @@
 
     let waterObs = cfg.hasWater ? document.getElementById('waterObservation').value.trim() : '';
     if (cfg.hasWater && check.isSecondSample && !waterObs.toLowerCase().includes('2da muestra')) {
-      waterObs = waterObs ? `[2da muestra] ${waterObs}` : '[2da muestra]';
+      waterObs = waterObs ? `2da muestra - ${waterObs}` : '2da muestra';
     }
 
     const recordObj = {
@@ -1846,7 +1851,7 @@
     } catch (err) { alert('⚠️ Error al guardar: ' + (err.message || err)); } finally { btn.disabled = false; btn.textContent = 'Guardar registro'; }
   });
 
-  /* HISTORIAL (BUG DE FECHA CORREGIDO) */
+  /* HISTORIAL */
   function getFilteredHistory() {
     const q = document.getElementById('searchHistory').value.toLowerCase().trim(), env = document.getElementById('filterEnvironment').value, st = document.getElementById('filterStatus').value, dt = document.getElementById('filterDate').value;
     return appState.records.filter(r =>
@@ -2002,7 +2007,7 @@
     await saveConfigToSupabase(); renderAll(); showToast('✅ Instrumentos guardados.');
   });
 
-  /* PROGRAMACIÓN MENSUAL */
+  /* PROGRAMACIÓN MENSUAL (INÉS APAZA EXCLUIDA DE LA ROTACIÓN DE CLORO) */
   function getMonthWeeks(year, month) {
     const weeks = [], firstDay = new Date(year, month, 1), start = new Date(firstDay); start.setDate(firstDay.getDate() - firstDay.getDay()); let cursor = new Date(start);
     while (cursor.getFullYear() < year || (cursor.getFullYear() === year && cursor.getMonth() <= month)) {
@@ -2020,7 +2025,7 @@
     document.getElementById('storageTitularInput').value = st.titular || 'Sandro Calero'; document.getElementById('storageSuplenteInput').value = st.suplente || 'Inés Apaza'; document.getElementById('storageTimeInput').value = st.time || '08:15';
     const month = parseInt(document.getElementById('calMonthSelect').value, 10), year = parseInt(document.getElementById('calYearInput').value, 10) || new Date().getFullYear();
     document.getElementById('excelCalMainTitle').textContent = `PROGRAMACIÓN DE MEDICIÓN DE CLORO RESIDUAL ${year}`; document.getElementById('excelCalMonthLabel').textContent = MONTHS_ES[month];
-    const weeks = getMonthWeeks(year, month), staffNames = appState.staff.map(s => s.nombre);
+    const weeks = getMonthWeeks(year, month), staffNames = getChlorineRotationPool().map(s => s.nombre);
     document.getElementById('excelCalendarBody').innerHTML = weeks.map(wk => {
       const duty = getDutyForDateAndEnv(wk.anchor, 'Micromedición');
       const cellsHtml = wk.days.map(d => {
@@ -2042,22 +2047,22 @@
   function shuffleArray(arr) { const copy = [...arr]; for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; } return copy; }
   document.getElementById('randomizeCalendarBtn').addEventListener('click', async () => {
     if (appState.role !== 'admin') return;
-    const month = parseInt(document.getElementById('calMonthSelect').value, 10), year = parseInt(document.getElementById('calYearInput').value, 10), timeVal = document.getElementById('calTimeInput').value || '08:15', names = appState.staff.map(s => s.nombre);
+    const month = parseInt(document.getElementById('calMonthSelect').value, 10), year = parseInt(document.getElementById('calYearInput').value, 10), timeVal = document.getElementById('calTimeInput').value || '08:15', names = getChlorineRotationPool().map(s => s.nombre);
     if (names.length < 2) return; let bag = shuffleArray(names);
     const rows = getMonthWeeks(year, month).map(wk => { if (!bag.length) bag = shuffleArray(names); const titular = bag.pop(), cands = names.filter(n => n !== titular); return { semana_anchor: wk.anchor, anio: year, mes: month + 1, hora_programada: timeVal, titular, suplente: cands[Math.floor(Math.random() * cands.length)] }; });
-    await upsertBulkSchedulesToSupabase(rows); renderProgramacionView(); renderDashboard(); showToast(`🎲 Turnos sorteados.`);
+    await upsertBulkSchedulesToSupabase(rows); renderProgramacionView(); renderDashboard(); showToast(`🎲 Turnos sorteados (sin Inés Apaza).`);
   });
   document.getElementById('randomizeFullYearBtn').addEventListener('click', async () => {
     if (appState.role !== 'admin') return;
-    const year = parseInt(document.getElementById('calYearInput').value, 10), timeVal = document.getElementById('calTimeInput').value || '08:15', names = appState.staff.map(s => s.nombre);
+    const year = parseInt(document.getElementById('calYearInput').value, 10), timeVal = document.getElementById('calTimeInput').value || '08:15', names = getChlorineRotationPool().map(s => s.nombre);
     if (names.length < 2) return; const uniqueAnchors = new Map();
     for (let m = 0; m < 12; m++) getMonthWeeks(year, m).forEach(wk => { if (!uniqueAnchors.has(wk.anchor)) uniqueAnchors.set(wk.anchor, { anchor: wk.anchor, mes: m + 1 }); });
     let bag = [];
     const rows = Array.from(uniqueAnchors.values()).sort((a, b) => a.anchor.localeCompare(b.anchor)).map(item => { if (!bag.length) bag = shuffleArray(names); const titular = bag.pop(), cands = names.filter(n => n !== titular); return { semana_anchor: item.anchor, anio: year, mes: item.mes, hora_programada: timeVal, titular, suplente: cands[Math.floor(Math.random() * cands.length)] }; });
-    await upsertBulkSchedulesToSupabase(rows); renderProgramacionView(); renderDashboard(); showToast(`📅 Año ${year} sorteado.`);
+    await upsertBulkSchedulesToSupabase(rows); renderProgramacionView(); renderDashboard(); showToast(`📅 Año ${year} sorteado (6 técnicos).`);
   });
   function renderAnnualEquity(year) {
-    const counts = {}; appState.staff.forEach(s => { counts[s.nombre] = { tit: 0, sup: 0 }; }); const seen = new Set();
+    const counts = {}; getChlorineRotationPool().forEach(s => { counts[s.nombre] = { tit: 0, sup: 0 }; }); const seen = new Set();
     for (let m = 0; m < 12; m++) getMonthWeeks(year, m).forEach(wk => { if (seen.has(wk.anchor)) return; seen.add(wk.anchor); const duty = getDutyForDateAndEnv(wk.anchor, 'Micromedición'); if (counts[duty.titular]) counts[duty.titular].tit++; if (counts[duty.suplente]) counts[duty.suplente].sup++; });
     document.getElementById('equityTotalWeeksTag').textContent = `${seen.size} semanas anuales`;
     document.getElementById('annualEquityGrid').innerHTML = Object.keys(counts).map(name => `<div class="equity-card"><div class="equity-name">${name}</div><div class="equity-counts"><span>Titular: <b>${counts[name].tit}</b> sem.</span><span>Suplente: <b>${counts[name].sup}</b> sem.</span></div></div>`).join('');
