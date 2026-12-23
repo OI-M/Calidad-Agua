@@ -1,9 +1,6 @@
 name: Recordatorio Diario OI (8:00 AM)
 
 on:
-  schedule:
-    # 13:00 UTC = 08:00 AM hora de Perú (UTC-5), de Lunes (1) a Viernes (5)
-    - cron: '30 12 * * 1-5'
   workflow_dispatch: # Permite probarlo manualmente con un clic
 
 jobs:
