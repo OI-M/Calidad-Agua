@@ -1689,6 +1689,8 @@
   function onEnvironmentOrDateChange() {
     const env = document.getElementById('environment').value, dateISO = document.getElementById('measurementDate').value || getTodayISO();
     const banner = document.getElementById('scheduleAssignBanner'), secondBanner = document.getElementById('secondSampleBanner'), envSec = document.getElementById('envSection'), waterSec = document.getElementById('waterSection');
+    const testBenchInput = document.getElementById('testBench');
+
     if (!env || !appState.config.environments[env]) {
       banner.classList.remove('show');
       if (secondBanner) secondBanner.style.display = 'none';
@@ -1698,12 +1700,38 @@
       document.getElementById('tempHint').textContent = '';
       document.getElementById('humHint').textContent = '';
       document.getElementById('chlorineHint').textContent = '';
+      if (testBenchInput) {
+        if (testBenchInput.value === 'Banco 7' && testBenchInput.readOnly) testBenchInput.value = '';
+        testBenchInput.readOnly = false;
+        testBenchInput.style.background = '';
+        testBenchInput.style.color = '';
+        testBenchInput.style.cursor = '';
+      }
       return;
     }
+
     const cfg = appState.config.environments[env], hasEnv = cfg.hasEnv !== false, duty = getDutyForDateAndEnv(dateISO, env), colCfg = appState.config.colorimeter || DEFAULT_CONFIG.colorimeter;
     document.getElementById('environmentInstrument').value = hasEnv ? (cfg.envInstrument || '') : '';
     document.getElementById('environmentCertificate').value = hasEnv ? (cfg.certificate || '') : '';
     document.getElementById('waterInstrument').value = cfg.hasWater ? (colCfg.code || 'C228') : '';
+
+    // Bloquear y autocompletar Banco de pruebas N° = "Banco 7" en Macromedición
+    if (testBenchInput) {
+      if (env === 'Macromedición') {
+        testBenchInput.value = 'Banco 7';
+        testBenchInput.readOnly = true;
+        testBenchInput.style.background = '#f4f7fb';
+        testBenchInput.style.color = '#6c7c8e';
+        testBenchInput.style.cursor = 'not-allowed';
+      } else {
+        if (testBenchInput.value === 'Banco 7' && testBenchInput.readOnly) testBenchInput.value = '';
+        testBenchInput.readOnly = false;
+        testBenchInput.style.background = '';
+        testBenchInput.style.color = '';
+        testBenchInput.style.cursor = '';
+      }
+    }
+
     if (duty.titular) { document.getElementById('environmentResponsible').value = hasEnv ? duty.titular : ''; document.getElementById('waterResponsible').value = cfg.hasWater ? duty.titular : ''; }
     banner.className = 'schedule-assign-banner show' + (env === 'Almacén' ? ' storage-mode' : '') + (!isWorkday(dateISO) ? ' holiday' : '');
     banner.innerHTML = `<div><strong>${env === 'Almacén' ? '▣ Turno Fijo Almacén:' : '📋 Turno Semanal Asignado:'}</strong> Titular: <b>${duty.titular}</b> · Suplente: <b>${duty.suplente}</b> · Hora ref: <b>${duty.hora}</b></div>${duty.suplente ? `<button type="button" class="action-chip-btn" onclick="applySubstitute('${duty.suplente.replace(/'/g, "\\'")}')">Usar Suplente (${duty.suplente})</button>` : ''}`;
@@ -1822,6 +1850,13 @@
     document.getElementById('measurementForm').reset();
     document.getElementById('measurementDate').value = getTodayISO();
     document.getElementById('measurementTime').value = getNowTimeHHMM();
+    const testBenchInput = document.getElementById('testBench');
+    if (testBenchInput) {
+      testBenchInput.readOnly = false;
+      testBenchInput.style.background = '';
+      testBenchInput.style.color = '';
+      testBenchInput.style.cursor = '';
+    }
     document.getElementById('certExpiryAlert').className = 'live-alert';
     document.getElementById('waterCertExpiryAlert').className = 'live-alert';
     document.getElementById('chlorineTrendAlert').className = 'live-alert';
