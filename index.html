@@ -6,6 +6,7 @@
   <title>Control Ambiental OI | Portal Seguro</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
@@ -1028,7 +1029,7 @@
         <div class="form-panel">
           <div class="form-section-title">
             <span>Registrar nuevo Reporte de Ensayo</span>
-            <span class="criteria-pill">Storage gratuito: 1 GB · Límite 50 MB por PDF</span>
+            <span class="criteria-pill">Lectura automática PDF.js · Storage gratuito 1 GB</span>
           </div>
           <form id="sedapalReportForm">
             <div class="form-grid" style="margin-bottom:14px;">
@@ -1047,7 +1048,7 @@
               <div class="field">
                 <label for="sedPdfFile">Archivo PDF del Reporte *</label>
                 <input type="file" id="sedPdfFile" accept="application/pdf,.pdf" required>
-                <small>Se guarda el PDF original con firmas digitales en Supabase Storage.</small>
+                <small>Al elegir el PDF, los campos se autocompletarán automáticamente para tu revisión.</small>
               </div>
               <div class="field full">
                 <label for="sedSolicitud">Solicitud / Memorando de referencia</label>
@@ -2346,8 +2347,64 @@
       : `<tr><td colspan="12" class="empty-state">No hay mediciones en el filtro seleccionado.</td></tr>`;
   }
 
-  /* REPORTES DE ENSAYO SEDAPAL (STORAGE + POSTGRESQL) */
+  /* REPORTES DE ENSAYO SEDAPAL (PDF.JS + STORAGE + POSTGRESQL) */
   let sedapalReports = [];
+
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  async function parseSedapalPdfAndFill(file) {
+    if (!window.pdfjsLib || !file) return;
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += ' ' + content.items.map(it => it.str).join(' ');
+      }
+      const txt = fullText.replace(/\s+/g, ' ').trim();
+
+      const repMatch = txt.match(/Reporte\s*N°\s*([0-9]+-\d{4})/i);
+      if (repMatch) document.getElementById('sedReporteNum').value = repMatch[1];
+
+      const fechaMatch = txt.match(/Fecha\s+de\s+muestreo:\s*(\d{4}-\d{2}-\d{2})/i);
+      if (fechaMatch) document.getElementById('sedFechaMuestreo').value = fechaMatch[1];
+
+      const solMatch = txt.match(/Solicitud\s*:\s*(Memorando\s*N°\s*[^D]+?)(?=DATOS|$)/i);
+      if (solMatch) document.getElementById('sedSolicitud').value = solMatch[1].trim();
+
+      function fillTriple(regex, idMacro, idMicro, idTanque) {
+        const m = txt.match(regex);
+        if (m) {
+          if (m[1]) document.getElementById(idMacro).value = m[1].trim();
+          if (m[2]) document.getElementById(idMicro).value = m[2].trim();
+          if (m[3]) document.getElementById(idTanque).value = m[3].trim();
+        }
+      }
+
+      fillTriple(/N°\s*de\s*frasco\s+(\d+)\s+(\d+)\s+(\d+)/i, 'sed_frasco_macro', 'sed_frasco_micro', 'sed_frasco_tanque');
+      fillTriple(/Coliformes\s*totales\s*UFC\/100\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_col_tot_macro', 'sed_col_tot_micro', 'sed_col_tot_tanque');
+      fillTriple(/E\.\s*coli\s*UFC\/100\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_ecoli_macro', 'sed_ecoli_micro', 'sed_ecoli_tanque');
+      fillTriple(/Bacterias\s*heterotróficas\s*UFC\/\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_bact_macro', 'sed_bact_micro', 'sed_bact_tanque');
+      fillTriple(/Cloro\s*Residual\s*mg\/L\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i, 'sed_cl_macro', 'sed_cl_micro', 'sed_cl_tanque');
+      fillTriple(/Turbiedad\s*UNT\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i, 'sed_turb_macro', 'sed_turb_micro', 'sed_turb_tanque');
+      fillTriple(/Conductividad\s*uS\/cm\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i, 'sed_cond_macro', 'sed_cond_micro', 'sed_cond_tanque');
+      fillTriple(/pH\s*Unidades\s*de\s*pH\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i, 'sed_ph_macro', 'sed_ph_micro', 'sed_ph_tanque');
+
+      showToast('✅ Datos extraídos del PDF. Revisa los valores antes de guardar.');
+    } catch (err) {
+      console.warn('No se pudo leer automáticamente el PDF:', err);
+      showToast('⚠️ PDF cargado, pero no se pudo leer el texto automáticamente (ingresa los datos a mano).');
+    }
+  }
+
+  document.getElementById('sedPdfFile')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (file) parseSedapalPdfAndFill(file);
+  });
 
   async function loadSedapalReports(manual = false) {
     if (!supabaseClient) return;
