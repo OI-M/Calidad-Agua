@@ -599,6 +599,7 @@
     <div class="nav-label tech-or-admin-only">Información</div>
     <nav class="nav-menu tech-or-admin-only">
       <button class="nav-item" data-view="reportes"><span class="nav-icon">▥</span> Reportes GCFO120</button>
+      <button class="nav-item" data-view="ensayos"><span class="nav-icon">📄</span> Ensayos SEDAPAL</button>
       <button class="nav-item admin-only" data-view="configuracion"><span class="nav-icon">⚙</span> Configuración</button>
     </nav>
 
@@ -1009,6 +1010,150 @@
           <div class="print-only-signatures">
             <div><div style="height:45px;"></div><div class="sig-line"><strong>Realizado por (Técnico de Laboratorio)</strong><br>Firma y Sello</div></div>
             <div><div style="height:45px;"></div><div class="sig-line"><strong>Revisado por (Jefe / Administrador del OI)</strong><br>Firma y Sello</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTES DE ENSAYO SEDAPAL -->
+      <section class="view" id="view-ensayos">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">Laboratorio externo · SEDAPAL</div>
+            <h1>Reportes de Ensayo (Microbiológico y Fisicoquímico)</h1>
+            <p class="page-description">Sube el PDF original firmado digitalmente y registra los resultados clave para Macromedición, Micromedición y Tanque Elevado.</p>
+          </div>
+          <button type="button" class="secondary-btn" onclick="loadSedapalReports(true)">↻ Actualizar lista</button>
+        </div>
+
+        <div class="form-panel">
+          <div class="form-section-title">
+            <span>Registrar nuevo Reporte de Ensayo</span>
+            <span class="criteria-pill">Storage gratuito: 1 GB · Límite 50 MB por PDF</span>
+          </div>
+          <form id="sedapalReportForm">
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="field">
+                <label for="sedReporteNum">Reporte N° *</label>
+                <input type="text" id="sedReporteNum" placeholder="Ej. 133-2026" required>
+              </div>
+              <div class="field">
+                <label for="sedFechaMuestreo">Fecha de muestreo *</label>
+                <input type="date" id="sedFechaMuestreo" required>
+              </div>
+              <div class="field">
+                <label for="sedFechaEmision">Fecha de emisión</label>
+                <input type="date" id="sedFechaEmision">
+              </div>
+              <div class="field">
+                <label for="sedPdfFile">Archivo PDF del Reporte *</label>
+                <input type="file" id="sedPdfFile" accept="application/pdf,.pdf" required>
+                <small>Se guarda el PDF original con firmas digitales en Supabase Storage.</small>
+              </div>
+              <div class="field full">
+                <label for="sedSolicitud">Solicitud / Memorando de referencia</label>
+                <input type="text" id="sedSolicitud" placeholder="Ej. Memorando N° 1082-2023-EGCM">
+              </div>
+            </div>
+
+            <div class="table-scroll" style="margin-bottom:14px;">
+              <table class="inst-table">
+                <thead>
+                  <tr>
+                    <th>PARÁMETRO (LMP)</th>
+                    <th>MACROMEDICIÓN</th>
+                    <th>MICROMEDICIÓN</th>
+                    <th>TANQUE ELEVADO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="table-strong">N° de frasco</td>
+                    <td><input type="text" id="sed_frasco_macro" placeholder="Ej. 211026860"></td>
+                    <td><input type="text" id="sed_frasco_micro" placeholder="Ej. 211026862"></td>
+                    <td><input type="text" id="sed_frasco_tanque" placeholder="Ej. 211026869"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">Coliformes totales (0)</td>
+                    <td><input type="text" id="sed_col_tot_macro" placeholder="<1"></td>
+                    <td><input type="text" id="sed_col_tot_micro" placeholder="<1"></td>
+                    <td><input type="text" id="sed_col_tot_tanque" placeholder="<1"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">E. coli (0)</td>
+                    <td><input type="text" id="sed_ecoli_macro" placeholder="<1"></td>
+                    <td><input type="text" id="sed_ecoli_micro" placeholder="<1"></td>
+                    <td><input type="text" id="sed_ecoli_tanque" placeholder="<1"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">Bact. heterotróficas (500)</td>
+                    <td><input type="text" id="sed_bact_macro" placeholder="<1"></td>
+                    <td><input type="text" id="sed_bact_micro" placeholder="1"></td>
+                    <td><input type="text" id="sed_bact_tanque" placeholder="<1"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">Cloro residual mg/L (≥0.5)</td>
+                    <td><input type="text" id="sed_cl_macro" placeholder="1.81"></td>
+                    <td><input type="text" id="sed_cl_micro" placeholder="2.0"></td>
+                    <td><input type="text" id="sed_cl_tanque" placeholder="2.6"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">Turbiedad UNT (5)</td>
+                    <td><input type="text" id="sed_turb_macro" placeholder="0.45"></td>
+                    <td><input type="text" id="sed_turb_micro" placeholder="0.36"></td>
+                    <td><input type="text" id="sed_turb_tanque" placeholder="0.36"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">Conductividad uS/cm (1500)</td>
+                    <td><input type="text" id="sed_cond_macro" placeholder="697"></td>
+                    <td><input type="text" id="sed_cond_micro" placeholder="729"></td>
+                    <td><input type="text" id="sed_cond_tanque" placeholder="782"></td>
+                  </tr>
+                  <tr>
+                    <td class="table-strong">pH (6.5–8.5)</td>
+                    <td><input type="text" id="sed_ph_macro" placeholder="7.35"></td>
+                    <td><input type="text" id="sed_ph_micro" placeholder="7.43"></td>
+                    <td><input type="text" id="sed_ph_tanque" placeholder="7.93"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="field" style="margin-bottom:14px;">
+              <label for="sedObs">Observaciones</label>
+              <textarea id="sedObs" style="min-height:60px;" placeholder="Notas adicionales del ensayo..."></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="reset" class="secondary-btn">Limpiar</button>
+              <button type="submit" class="primary-btn" id="sedSubmitBtn">Guardar Reporte y PDF en Supabase</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Historial de Reportes de Ensayo guardados</h3>
+              <div class="panel-subtitle">Haz clic en "Ver PDF" para abrir el documento original firmado con un enlace seguro temporal</div>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>REPORTE N°</th>
+                  <th>FECHA MUESTREO</th>
+                  <th>ARCHIVO PDF</th>
+                  <th>CLORO (Macro / Micro / Tanque)</th>
+                  <th>pH (Macro / Micro / Tanque)</th>
+                  <th>TURB. (UNT)</th>
+                  <th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="sedapalTableBody">
+                <tr><td colspan="7" class="empty-state">Cargando reportes de ensayo...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -1563,7 +1708,7 @@
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
     const targetView = document.getElementById('view-' + viewId), targetBtn = document.querySelector(`.nav-item[data-view="${viewId}"]`);
     if (targetView) targetView.classList.add('active'); if (targetBtn) targetBtn.classList.add('active');
-    const titles = { dashboard: 'Dashboard', registro: 'Registrar medición', calculadora: 'Calculadora de cloro', historial: 'Historial de registros', ambientes: 'Ambientes del OI', instrumentos: 'Instrumentos', programacion: 'Programación', reportes: 'Reportes GCFO120', configuracion: 'Configuración y respaldo' };
+    const titles = { dashboard: 'Dashboard', registro: 'Registrar medición', calculadora: 'Calculadora de cloro', historial: 'Historial de registros', ambientes: 'Ambientes del OI', instrumentos: 'Instrumentos', programacion: 'Programación', reportes: 'Reportes GCFO120', ensayos: 'Ensayos SEDAPAL', configuracion: 'Configuración y respaldo' };
     document.getElementById('breadcrumb').textContent = titles[viewId] || viewId;
     document.getElementById('sidebar').classList.remove('open');
     if (viewId === 'dashboard') renderDashboard();
@@ -1574,6 +1719,7 @@
     if (viewId === 'instrumentos') renderInstrumentsTable();
     if (viewId === 'programacion') renderProgramacionView();
     if (viewId === 'reportes') renderReportsView();
+    if (viewId === 'ensayos') loadSedapalReports(false);
     if (viewId === 'configuracion') renderConfigView();
   }
 
@@ -2199,6 +2345,131 @@
         }).join('')
       : `<tr><td colspan="12" class="empty-state">No hay mediciones en el filtro seleccionado.</td></tr>`;
   }
+
+  /* REPORTES DE ENSAYO SEDAPAL (STORAGE + POSTGRESQL) */
+  let sedapalReports = [];
+
+  async function loadSedapalReports(manual = false) {
+    if (!supabaseClient) return;
+    try {
+      const { data, error } = await supabaseClient
+        .from('reportes_ensayo_sedapal')
+        .select('*')
+        .order('fecha_muestreo', { ascending: false });
+      if (error) throw error;
+      sedapalReports = data || [];
+      renderSedapalTable();
+      if (manual) showToast('☁️ Reportes SEDAPAL actualizados.');
+    } catch (err) {
+      const tb = document.getElementById('sedapalTableBody');
+      if (tb) {
+        tb.innerHTML = `<tr><td colspan="7" class="empty-state">Ejecuta el SQL de reportes_ensayo_sedapal en Supabase (${escapeHtml(err.message)}).</td></tr>`;
+      }
+    }
+  }
+
+  function renderSedapalTable() {
+    const tbody = document.getElementById('sedapalTableBody');
+    if (!tbody) return;
+    const isAdmin = appState.role === 'admin';
+    if (!sedapalReports.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Aún no hay reportes de ensayo subidos.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = sedapalReports.map(r => {
+      const res = r.resultados || {};
+      const cl = `${res.cloro?.macro || '-'} / ${res.cloro?.micro || '-'} / ${res.cloro?.tanque || '-'}`;
+      const ph = `${res.ph?.macro || '-'} / ${res.ph?.micro || '-'} / ${res.ph?.tanque || '-'}`;
+      const turb = `${res.turbiedad?.macro || '-'} / ${res.turbiedad?.micro || '-'} / ${res.turbiedad?.tanque || '-'}`;
+      return `<tr>
+        <td class="table-strong">${escapeHtml(r.reporte_numero)}</td>
+        <td>${formatDateDisplay(r.fecha_muestreo)}</td>
+        <td>${escapeHtml(r.pdf_nombre || 'Sin PDF')}</td>
+        <td>${escapeHtml(cl)}</td>
+        <td>${escapeHtml(ph)}</td>
+        <td>${escapeHtml(turb)}</td>
+        <td>
+          <div class="table-actions-cell">
+            ${r.pdf_path ? `<button type="button" class="action-chip-btn" onclick="openSedapalPdf('${escapeHtml(r.pdf_path)}')">📄 Ver PDF</button>` : ''}
+            ${isAdmin ? `<button type="button" class="action-chip-btn del-chip" onclick="deleteSedapalReport(${r.id}, '${escapeHtml(r.pdf_path || '')}')">✕</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function openSedapalPdf(pdfPath) {
+    if (!supabaseClient || !pdfPath) return;
+    const { data, error } = await supabaseClient.storage
+      .from('reportes_ensayo')
+      .createSignedUrl(pdfPath, 300);
+    if (error || !data?.signedUrl) {
+      showToast('⚠️ No se pudo abrir el PDF: ' + (error?.message || 'Error'));
+      return;
+    }
+    window.open(data.signedUrl, '_blank');
+  }
+
+  async function deleteSedapalReport(id, pdfPath) {
+    if (appState.role !== 'admin' || !confirm('¿Eliminar este reporte de ensayo y su archivo PDF?')) return;
+    if (pdfPath) await supabaseClient.storage.from('reportes_ensayo').remove([pdfPath]);
+    await supabaseClient.from('reportes_ensayo_sedapal').delete().eq('id', id);
+    await loadSedapalReports(false);
+    showToast('🗑️ Reporte eliminado.');
+  }
+
+  document.getElementById('sedapalReportForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('sedSubmitBtn');
+    const fileInput = document.getElementById('sedPdfFile');
+    const file = fileInput.files?.[0];
+    if (!file) { showToast('⚠️ Selecciona el archivo PDF.'); return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Subiendo PDF y guardando...';
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const pdfPath = `${Date.now()}_${safeName}`;
+
+      const { error: upErr } = await supabaseClient.storage
+        .from('reportes_ensayo')
+        .upload(pdfPath, file, { contentType: 'application/pdf', upsert: false });
+      if (upErr) throw upErr;
+
+      const resultados = {
+        frasco: { macro: document.getElementById('sed_frasco_macro').value.trim(), micro: document.getElementById('sed_frasco_micro').value.trim(), tanque: document.getElementById('sed_frasco_tanque').value.trim() },
+        col_totales: { macro: document.getElementById('sed_col_tot_macro').value.trim(), micro: document.getElementById('sed_col_tot_micro').value.trim(), tanque: document.getElementById('sed_col_tot_tanque').value.trim() },
+        e_coli: { macro: document.getElementById('sed_ecoli_macro').value.trim(), micro: document.getElementById('sed_ecoli_micro').value.trim(), tanque: document.getElementById('sed_ecoli_tanque').value.trim() },
+        bact_hetero: { macro: document.getElementById('sed_bact_macro').value.trim(), micro: document.getElementById('sed_bact_micro').value.trim(), tanque: document.getElementById('sed_bact_tanque').value.trim() },
+        cloro: { macro: document.getElementById('sed_cl_macro').value.trim(), micro: document.getElementById('sed_cl_micro').value.trim(), tanque: document.getElementById('sed_cl_tanque').value.trim() },
+        turbiedad: { macro: document.getElementById('sed_turb_macro').value.trim(), micro: document.getElementById('sed_turb_micro').value.trim(), tanque: document.getElementById('sed_turb_tanque').value.trim() },
+        conductividad: { macro: document.getElementById('sed_cond_macro').value.trim(), micro: document.getElementById('sed_cond_micro').value.trim(), tanque: document.getElementById('sed_cond_tanque').value.trim() },
+        ph: { macro: document.getElementById('sed_ph_macro').value.trim(), micro: document.getElementById('sed_ph_micro').value.trim(), tanque: document.getElementById('sed_ph_tanque').value.trim() }
+      };
+
+      const { error: dbErr } = await supabaseClient.from('reportes_ensayo_sedapal').insert([{
+        reporte_numero: document.getElementById('sedReporteNum').value.trim(),
+        fecha_muestreo: document.getElementById('sedFechaMuestreo').value,
+        fecha_emision: document.getElementById('sedFechaEmision').value || null,
+        solicitud: document.getElementById('sedSolicitud').value.trim(),
+        pdf_path: pdfPath,
+        pdf_nombre: file.name,
+        resultados,
+        observaciones: document.getElementById('sedObs').value.trim(),
+        subido_por: appState.userEmail || appState.role
+      }]);
+      if (dbErr) throw dbErr;
+
+      document.getElementById('sedapalReportForm').reset();
+      showToast('✅ Reporte de Ensayo y PDF guardados en Supabase.');
+      await loadSedapalReports(false);
+    } catch (err) {
+      alert('⚠️ Error al guardar el reporte: ' + (err.message || err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar Reporte y PDF en Supabase';
+    }
+  });
 
   /* EXPORTACIONES CSV REALES */
   function downloadFile(filename, content, mime) { const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url); }
