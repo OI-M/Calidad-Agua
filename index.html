@@ -1021,7 +1021,7 @@
           <div>
             <div class="eyebrow">Laboratorio externo · SEDAPAL</div>
             <h1>Reportes de Ensayo (Microbiológico y Fisicoquímico)</h1>
-            <p class="page-description">Sube el PDF original firmado digitalmente y registra los resultados clave para Macromedición, Micromedición y Tanque Elevado.</p>
+            <p class="page-description">Sube el PDF original firmado digitalmente y registra los resultados clave. Los valores fuera de LMP (D.S. N° 031-2010-SA) se marcan automáticamente en rojo.</p>
           </div>
           <button type="button" class="secondary-btn" onclick="loadSedapalReports(true)">↻ Actualizar lista</button>
         </div>
@@ -1029,7 +1029,7 @@
         <div class="form-panel">
           <div class="form-section-title">
             <span>Registrar nuevo Reporte de Ensayo</span>
-            <span class="criteria-pill">Lectura automática PDF.js · Storage gratuito 1 GB</span>
+            <span class="criteria-pill">Lectura automática PDF.js · Validación LMP en vivo</span>
           </div>
           <form id="sedapalReportForm">
             <div class="form-grid" style="margin-bottom:14px;">
@@ -2347,11 +2347,71 @@
       : `<tr><td colspan="12" class="empty-state">No hay mediciones en el filtro seleccionado.</td></tr>`;
   }
 
-  /* REPORTES DE ENSAYO SEDAPAL (PDF.JS + STORAGE + POSTGRESQL) */
+  /* REPORTES DE ENSAYO SEDAPAL (PDF.JS + VALIDACIÓN LMP + EDICIÓN ADMIN + STORAGE) */
   let sedapalReports = [];
+  let editingSedapalId = null;
 
   if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  function isSedapalValOk(param, rawVal) {
+    const s = String(rawVal ?? '').trim().replace(',', '.');
+    if (!s) return true;
+    if (/^<\s*1(\.0+)?$/i.test(s) || /^0(\.0+)?$/.test(s)) return true;
+    const num = parseFloat(s.replace(/^<\s*/, ''));
+    if (isNaN(num)) return true;
+
+    if (param === 'col_totales' || param === 'e_coli') return num === 0;
+    if (param === 'bact_hetero') return num <= 500;
+    if (param === 'cloro') return num >= 0.5;
+    if (param === 'turbiedad') return num <= 5;
+    if (param === 'conductividad') return num <= 1500;
+    if (param === 'ph') return num >= 6.5 && num <= 8.5;
+    return true;
+  }
+
+  function applySedapalLiveLmpColors() {
+    const map = [
+      ['col_totales', ['sed_col_tot_macro', 'sed_col_tot_micro', 'sed_col_tot_tanque']],
+      ['e_coli', ['sed_ecoli_macro', 'sed_ecoli_micro', 'sed_ecoli_tanque']],
+      ['bact_hetero', ['sed_bact_macro', 'sed_bact_micro', 'sed_bact_tanque']],
+      ['cloro', ['sed_cl_macro', 'sed_cl_micro', 'sed_cl_tanque']],
+      ['turbiedad', ['sed_turb_macro', 'sed_turb_micro', 'sed_turb_tanque']],
+      ['conductividad', ['sed_cond_macro', 'sed_cond_micro', 'sed_cond_tanque']],
+      ['ph', ['sed_ph_macro', 'sed_ph_micro', 'sed_ph_tanque']]
+    ];
+    map.forEach(([param, ids]) => {
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const ok = isSedapalValOk(param, el.value);
+        el.style.borderColor = ok ? '' : '#c94e54';
+        el.style.background = ok ? '' : '#fdeeee';
+        el.style.color = ok ? '' : '#c94e54';
+        el.style.fontWeight = ok ? '' : '700';
+      });
+    });
+  }
+
+  [
+    'sed_col_tot_macro','sed_col_tot_micro','sed_col_tot_tanque',
+    'sed_ecoli_macro','sed_ecoli_micro','sed_ecoli_tanque',
+    'sed_bact_macro','sed_bact_micro','sed_bact_tanque',
+    'sed_cl_macro','sed_cl_micro','sed_cl_tanque',
+    'sed_turb_macro','sed_turb_micro','sed_turb_tanque',
+    'sed_cond_macro','sed_cond_micro','sed_cond_tanque',
+    'sed_ph_macro','sed_ph_micro','sed_ph_tanque'
+  ].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', applySedapalLiveLmpColors);
+  });
+
+  function formatSedapalTripleHtml(param, obj) {
+    const vals = [obj?.macro || '-', obj?.micro || '-', obj?.tanque || '-'];
+    return vals.map(v => {
+      const ok = (v === '-' || isSedapalValOk(param, v));
+      return ok ? escapeHtml(v) : `<span class="val-fail" title="Fuera de LMP">${escapeHtml(v)}</span>`;
+    }).join(' / ');
   }
 
   async function parseSedapalPdfAndFill(file) {
@@ -2367,20 +2427,20 @@
       }
       const txt = fullText.replace(/\s+/g, ' ').trim();
 
-      // 1. Reporte N° (acepta N°, Nº, N°, N°., con o sin espacios)
+      // 1. Reporte N°
       const repMatch = txt.match(/Reporte\s*N[°ºo.]*\s*([0-9]+\s*-\s*\d{4})/i)
         || txt.match(/(\d{2,4}-\d{4})\s*EGCM/i);
       if (repMatch) {
         document.getElementById('sedReporteNum').value = repMatch[1].replace(/\s+/g, '');
       }
 
-      // 2. Fecha de muestreo (formato YYYY-MM-DD)
+      // 2. Fecha de muestreo (YYYY-MM-DD)
       const fechaMatch = txt.match(/Fecha\s+de\s+muestreo\s*:?\s*(\d{4}-\d{2}-\d{2})/i);
       if (fechaMatch) {
         document.getElementById('sedFechaMuestreo').value = fechaMatch[1];
       }
 
-      // 3. Fecha de emisión (convierte "Lima, 03 Noviembre de 2026" o DD/MM/YYYY a YYYY-MM-DD)
+      // 3. Fecha de emisión ("Lima, 03 Noviembre de 2026" o DD/MM/YYYY)
       const mesesMap = {
         enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
         julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10',
@@ -2407,7 +2467,6 @@
         document.getElementById('sedSolicitud').value = solMatch[1].trim();
       }
 
-      // Función auxiliar para capturar 3 valores (Macromedición, Micromedición, Tanque elevado)
       function fillTriple(regex, idMacro, idMicro, idTanque) {
         const m = txt.match(regex);
         if (m) {
@@ -2427,6 +2486,7 @@
       fillTriple(/Conductividad\s*uS\/cm\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i, 'sed_cond_macro', 'sed_cond_micro', 'sed_cond_tanque');
       fillTriple(/pH\s*Unidades\s*de\s*pH\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i, 'sed_ph_macro', 'sed_ph_micro', 'sed_ph_tanque');
 
+      applySedapalLiveLmpColors();
       showToast('✅ Datos extraídos del PDF. Revisa los valores antes de guardar.');
     } catch (err) {
       console.warn('No se pudo leer automáticamente el PDF:', err);
@@ -2468,25 +2528,67 @@
     }
     tbody.innerHTML = sedapalReports.map(r => {
       const res = r.resultados || {};
-      const cl = `${res.cloro?.macro || '-'} / ${res.cloro?.micro || '-'} / ${res.cloro?.tanque || '-'}`;
-      const ph = `${res.ph?.macro || '-'} / ${res.ph?.micro || '-'} / ${res.ph?.tanque || '-'}`;
-      const turb = `${res.turbiedad?.macro || '-'} / ${res.turbiedad?.micro || '-'} / ${res.turbiedad?.tanque || '-'}`;
+      const cl = formatSedapalTripleHtml('cloro', res.cloro);
+      const ph = formatSedapalTripleHtml('ph', res.ph);
+      const turb = formatSedapalTripleHtml('turbiedad', res.turbiedad);
       return `<tr>
         <td class="table-strong">${escapeHtml(r.reporte_numero)}</td>
         <td>${formatDateDisplay(r.fecha_muestreo)}</td>
         <td>${escapeHtml(r.pdf_nombre || 'Sin PDF')}</td>
-        <td>${escapeHtml(cl)}</td>
-        <td>${escapeHtml(ph)}</td>
-        <td>${escapeHtml(turb)}</td>
+        <td>${cl}</td>
+        <td>${ph}</td>
+        <td>${turb}</td>
         <td>
           <div class="table-actions-cell">
             ${r.pdf_path ? `<button type="button" class="action-chip-btn" onclick="openSedapalPdf('${escapeHtml(r.pdf_path)}')">📄 Ver PDF</button>` : ''}
+            ${isAdmin ? `<button type="button" class="action-chip-btn edit-chip" onclick="startEditSedapalReport(${r.id})">✎ Editar</button>` : ''}
             ${isAdmin ? `<button type="button" class="action-chip-btn del-chip" onclick="deleteSedapalReport(${r.id}, '${escapeHtml(r.pdf_path || '')}')">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
     }).join('');
   }
+
+  function startEditSedapalReport(id) {
+    if (appState.role !== 'admin') return;
+    const rec = sedapalReports.find(r => r.id === id);
+    if (!rec) return;
+    editingSedapalId = id;
+    const res = rec.resultados || {};
+
+    document.getElementById('sedReporteNum').value = rec.reporte_numero || '';
+    document.getElementById('sedFechaMuestreo').value = rec.fecha_muestreo || '';
+    document.getElementById('sedFechaEmision').value = rec.fecha_emision || '';
+    document.getElementById('sedSolicitud').value = rec.solicitud || '';
+    document.getElementById('sedObs').value = rec.observaciones || '';
+
+    const setTriple = (prefix, obj) => {
+      document.getElementById(`${prefix}_macro`).value = obj?.macro || '';
+      document.getElementById(`${prefix}_micro`).value = obj?.micro || '';
+      document.getElementById(`${prefix}_tanque`).value = obj?.tanque || '';
+    };
+    setTriple('sed_frasco', res.frasco);
+    setTriple('sed_col_tot', res.col_totales);
+    setTriple('sed_ecoli', res.e_coli);
+    setTriple('sed_bact', res.bact_hetero);
+    setTriple('sed_cl', res.cloro);
+    setTriple('sed_turb', res.turbiedad);
+    setTriple('sed_cond', res.conductividad);
+    setTriple('sed_ph', res.ph);
+
+    document.getElementById('sedPdfFile').required = false;
+    document.getElementById('sedSubmitBtn').textContent = 'Guardar cambios del Reporte';
+    applySedapalLiveLmpColors();
+    document.getElementById('view-ensayos').scrollIntoView({ behavior: 'smooth' });
+    showToast(`✎ Editando Reporte N° ${rec.reporte_numero}.`);
+  }
+
+  document.getElementById('sedapalReportForm')?.addEventListener('reset', () => {
+    editingSedapalId = null;
+    document.getElementById('sedPdfFile').required = true;
+    document.getElementById('sedSubmitBtn').textContent = 'Guardar Reporte y PDF en Supabase';
+    setTimeout(applySedapalLiveLmpColors, 20);
+  });
 
   async function openSedapalPdf(pdfPath) {
     if (!supabaseClient || !pdfPath) return;
@@ -2513,19 +2615,11 @@
     const btn = document.getElementById('sedSubmitBtn');
     const fileInput = document.getElementById('sedPdfFile');
     const file = fileInput.files?.[0];
-    if (!file) { showToast('⚠️ Selecciona el archivo PDF.'); return; }
+    if (!editingSedapalId && !file) { showToast('⚠️ Selecciona el archivo PDF.'); return; }
 
     btn.disabled = true;
-    btn.textContent = 'Subiendo PDF y guardando...';
+    btn.textContent = editingSedapalId ? 'Actualizando reporte...' : 'Subiendo PDF y guardando...';
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const pdfPath = `${Date.now()}_${safeName}`;
-
-      const { error: upErr } = await supabaseClient.storage
-        .from('reportes_ensayo')
-        .upload(pdfPath, file, { contentType: 'application/pdf', upsert: false });
-      if (upErr) throw upErr;
-
       const resultados = {
         frasco: { macro: document.getElementById('sed_frasco_macro').value.trim(), micro: document.getElementById('sed_frasco_micro').value.trim(), tanque: document.getElementById('sed_frasco_tanque').value.trim() },
         col_totales: { macro: document.getElementById('sed_col_tot_macro').value.trim(), micro: document.getElementById('sed_col_tot_micro').value.trim(), tanque: document.getElementById('sed_col_tot_tanque').value.trim() },
@@ -2537,21 +2631,43 @@
         ph: { macro: document.getElementById('sed_ph_macro').value.trim(), micro: document.getElementById('sed_ph_micro').value.trim(), tanque: document.getElementById('sed_ph_tanque').value.trim() }
       };
 
-      const { error: dbErr } = await supabaseClient.from('reportes_ensayo_sedapal').insert([{
+      const payload = {
         reporte_numero: document.getElementById('sedReporteNum').value.trim(),
         fecha_muestreo: document.getElementById('sedFechaMuestreo').value,
         fecha_emision: document.getElementById('sedFechaEmision').value || null,
         solicitud: document.getElementById('sedSolicitud').value.trim(),
-        pdf_path: pdfPath,
-        pdf_nombre: file.name,
         resultados,
         observaciones: document.getElementById('sedObs').value.trim(),
         subido_por: appState.userEmail || appState.role
-      }]);
-      if (dbErr) throw dbErr;
+      };
+
+      if (file) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const pdfPath = `${Date.now()}_${safeName}`;
+        const { error: upErr } = await supabaseClient.storage
+          .from('reportes_ensayo')
+          .upload(pdfPath, file, { contentType: 'application/pdf', upsert: false });
+        if (upErr) throw upErr;
+        payload.pdf_path = pdfPath;
+        payload.pdf_nombre = file.name;
+      }
+
+      if (editingSedapalId) {
+        const { error: dbErr } = await supabaseClient
+          .from('reportes_ensayo_sedapal')
+          .update(payload)
+          .eq('id', editingSedapalId);
+        if (dbErr) throw dbErr;
+        showToast('✅ Reporte de Ensayo actualizado.');
+      } else {
+        const { error: dbErr } = await supabaseClient
+          .from('reportes_ensayo_sedapal')
+          .insert([payload]);
+        if (dbErr) throw dbErr;
+        showToast('✅ Reporte de Ensayo y PDF guardados en Supabase.');
+      }
 
       document.getElementById('sedapalReportForm').reset();
-      showToast('✅ Reporte de Ensayo y PDF guardados en Supabase.');
       await loadSedapalReports(false);
     } catch (err) {
       alert('⚠️ Error al guardar el reporte: ' + (err.message || err));
