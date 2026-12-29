@@ -2367,15 +2367,47 @@
       }
       const txt = fullText.replace(/\s+/g, ' ').trim();
 
-      const repMatch = txt.match(/Reporte\s*N°\s*([0-9]+-\d{4})/i);
-      if (repMatch) document.getElementById('sedReporteNum').value = repMatch[1];
+      // 1. Reporte N° (acepta N°, Nº, N°, N°., con o sin espacios)
+      const repMatch = txt.match(/Reporte\s*N[°ºo.]*\s*([0-9]+\s*-\s*\d{4})/i)
+        || txt.match(/(\d{2,4}-\d{4})\s*EGCM/i);
+      if (repMatch) {
+        document.getElementById('sedReporteNum').value = repMatch[1].replace(/\s+/g, '');
+      }
 
-      const fechaMatch = txt.match(/Fecha\s+de\s+muestreo:\s*(\d{4}-\d{2}-\d{2})/i);
-      if (fechaMatch) document.getElementById('sedFechaMuestreo').value = fechaMatch[1];
+      // 2. Fecha de muestreo (formato YYYY-MM-DD)
+      const fechaMatch = txt.match(/Fecha\s+de\s+muestreo\s*:?\s*(\d{4}-\d{2}-\d{2})/i);
+      if (fechaMatch) {
+        document.getElementById('sedFechaMuestreo').value = fechaMatch[1];
+      }
 
-      const solMatch = txt.match(/Solicitud\s*:\s*(Memorando\s*N°\s*[^D]+?)(?=DATOS|$)/i);
-      if (solMatch) document.getElementById('sedSolicitud').value = solMatch[1].trim();
+      // 3. Fecha de emisión (convierte "Lima, 03 Noviembre de 2026" o DD/MM/YYYY a YYYY-MM-DD)
+      const mesesMap = {
+        enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
+        julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10',
+        noviembre: '11', diciembre: '12'
+      };
+      const emisionTxtMatch = txt.match(/Lima,\s*(\d{1,2})\s+(?:de\s+)?([a-záéíóú]+)\s+(?:de\s+)?(\d{4})/i);
+      if (emisionTxtMatch) {
+        const dia = String(emisionTxtMatch[1]).padStart(2, '0');
+        const mesKey = emisionTxtMatch[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const mes = mesesMap[mesKey];
+        if (mes) {
+          document.getElementById('sedFechaEmision').value = `${emisionTxtMatch[3]}-${mes}-${dia}`;
+        }
+      } else {
+        const emisionSlash = txt.match(/Fecha:\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+        if (emisionSlash) {
+          document.getElementById('sedFechaEmision').value = `${emisionSlash[3]}-${emisionSlash[2]}-${emisionSlash[1]}`;
+        }
+      }
 
+      // 4. Solicitud / Memorando de referencia
+      const solMatch = txt.match(/Solicitud\s*:?\s*(Memorando\s*N[°ºo.]*\s*.*?)(?=\s*DATOS\s+DEL\s+INFORME|\s*Agua\s+potable|$)/i);
+      if (solMatch) {
+        document.getElementById('sedSolicitud').value = solMatch[1].trim();
+      }
+
+      // Función auxiliar para capturar 3 valores (Macromedición, Micromedición, Tanque elevado)
       function fillTriple(regex, idMacro, idMicro, idTanque) {
         const m = txt.match(regex);
         if (m) {
@@ -2385,7 +2417,8 @@
         }
       }
 
-      fillTriple(/N°\s*de\s*frasco\s+(\d+)\s+(\d+)\s+(\d+)/i, 'sed_frasco_macro', 'sed_frasco_micro', 'sed_frasco_tanque');
+      // 5. Parámetros de la tabla
+      fillTriple(/N[°ºo.]*\s*de\s*frasco\s+(\d+)\s+(\d+)\s+(\d+)/i, 'sed_frasco_macro', 'sed_frasco_micro', 'sed_frasco_tanque');
       fillTriple(/Coliformes\s*totales\s*UFC\/100\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_col_tot_macro', 'sed_col_tot_micro', 'sed_col_tot_tanque');
       fillTriple(/E\.\s*coli\s*UFC\/100\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_ecoli_macro', 'sed_ecoli_micro', 'sed_ecoli_tanque');
       fillTriple(/Bacterias\s*heterotróficas\s*UFC\/\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_bact_macro', 'sed_bact_micro', 'sed_bact_tanque');
