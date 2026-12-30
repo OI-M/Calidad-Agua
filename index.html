@@ -1135,7 +1135,7 @@
           <div class="panel-head">
             <div>
               <h3 class="panel-title">Historial de Reportes de Ensayo guardados</h3>
-              <div class="panel-subtitle">Haz clic en "Ver PDF" para abrir el documento original firmado con un enlace seguro temporal</div>
+              <div class="panel-subtitle">Verde pastel: todos los parámetros cumplen LMP · Rojo pastel: algún parámetro fuera de LMP</div>
             </div>
           </div>
           <div class="table-scroll">
@@ -2347,7 +2347,7 @@
       : `<tr><td colspan="12" class="empty-state">No hay mediciones en el filtro seleccionado.</td></tr>`;
   }
 
-  /* REPORTES DE ENSAYO SEDAPAL (PDF.JS + VALIDACIÓN LMP + EDICIÓN ADMIN + STORAGE) */
+  /* REPORTES DE ENSAYO SEDAPAL (PDF.JS + VALIDACIÓN LMP + VERDE/ROJO PASTEL + EDICIÓN ADMIN) */
   let sedapalReports = [];
   let editingSedapalId = null;
 
@@ -2368,6 +2368,22 @@
     if (param === 'turbiedad') return num <= 5;
     if (param === 'conductividad') return num <= 1500;
     if (param === 'ph') return num >= 6.5 && num <= 8.5;
+    return true;
+  }
+
+  function isSedapalReportAllOk(resultados) {
+    const res = resultados || {};
+    const params = ['col_totales', 'e_coli', 'bact_hetero', 'cloro', 'turbiedad', 'conductividad', 'ph'];
+    for (const p of params) {
+      const obj = res[p];
+      if (!obj) continue;
+      for (const area of ['macro', 'micro', 'tanque']) {
+        const val = obj[area];
+        if (val !== undefined && val !== null && String(val).trim() !== '' && !isSedapalValOk(p, val)) {
+          return false;
+        }
+      }
+    }
     return true;
   }
 
@@ -2427,20 +2443,17 @@
       }
       const txt = fullText.replace(/\s+/g, ' ').trim();
 
-      // 1. Reporte N°
       const repMatch = txt.match(/Reporte\s*N[°ºo.]*\s*([0-9]+\s*-\s*\d{4})/i)
         || txt.match(/(\d{2,4}-\d{4})\s*EGCM/i);
       if (repMatch) {
         document.getElementById('sedReporteNum').value = repMatch[1].replace(/\s+/g, '');
       }
 
-      // 2. Fecha de muestreo (YYYY-MM-DD)
       const fechaMatch = txt.match(/Fecha\s+de\s+muestreo\s*:?\s*(\d{4}-\d{2}-\d{2})/i);
       if (fechaMatch) {
         document.getElementById('sedFechaMuestreo').value = fechaMatch[1];
       }
 
-      // 3. Fecha de emisión ("Lima, 03 Noviembre de 2026" o DD/MM/YYYY)
       const mesesMap = {
         enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
         julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10',
@@ -2461,7 +2474,6 @@
         }
       }
 
-      // 4. Solicitud / Memorando de referencia
       const solMatch = txt.match(/Solicitud\s*:?\s*(Memorando\s*N[°ºo.]*\s*.*?)(?=\s*DATOS\s+DEL\s+INFORME|\s*Agua\s+potable|$)/i);
       if (solMatch) {
         document.getElementById('sedSolicitud').value = solMatch[1].trim();
@@ -2476,7 +2488,6 @@
         }
       }
 
-      // 5. Parámetros de la tabla
       fillTriple(/N[°ºo.]*\s*de\s*frasco\s+(\d+)\s+(\d+)\s+(\d+)/i, 'sed_frasco_macro', 'sed_frasco_micro', 'sed_frasco_tanque');
       fillTriple(/Coliformes\s*totales\s*UFC\/100\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_col_tot_macro', 'sed_col_tot_micro', 'sed_col_tot_tanque');
       fillTriple(/E\.\s*coli\s*UFC\/100\s*mL\s*(<\s*\d+|\d+)\s+(<\s*\d+|\d+)\s+(<\s*\d+|\d+)/i, 'sed_ecoli_macro', 'sed_ecoli_micro', 'sed_ecoli_tanque');
@@ -2528,10 +2539,14 @@
     }
     tbody.innerHTML = sedapalReports.map(r => {
       const res = r.resultados || {};
+      const allOk = isSedapalReportAllOk(res);
+      const rowBg = allOk ? 'background-color: #e7f6ef;' : 'background-color: #fdeeee;';
+      const rowTitle = allOk ? 'Todos los parámetros cumplen LMP' : 'Atención: uno o más parámetros fuera de LMP';
+
       const cl = formatSedapalTripleHtml('cloro', res.cloro);
       const ph = formatSedapalTripleHtml('ph', res.ph);
       const turb = formatSedapalTripleHtml('turbiedad', res.turbiedad);
-      return `<tr>
+      return `<tr style="${rowBg}" title="${rowTitle}">
         <td class="table-strong">${escapeHtml(r.reporte_numero)}</td>
         <td>${formatDateDisplay(r.fecha_muestreo)}</td>
         <td>${escapeHtml(r.pdf_nombre || 'Sin PDF')}</td>
